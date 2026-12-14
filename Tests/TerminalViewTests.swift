@@ -1,5 +1,5 @@
 // ABOUTME: Tests for terminal input coordinate conversion and sidebar key routing.
-// ABOUTME: Verifies AppKit mouse positions are translated to Ghostty's top-left Y axis.
+// ABOUTME: Verifies Ghostty's top-left Y axis and how key routing finds the sidebar list.
 
 import Cocoa
 @testable import FactoryFloor

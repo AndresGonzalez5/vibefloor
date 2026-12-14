@@ -545,8 +545,8 @@ final class SidebarExpansionTests: XCTestCase {
         let recent = Workstream(name: "recent", lastAccessedAt: Date(timeIntervalSince1970: 30))
         let elsewhere = Workstream(name: "elsewhere", lastAccessedAt: Date(timeIntervalSince1970: 50))
         let projects = [
-            Project(name: "a", directory: "/a", workstreams: [old], spaceID: space),
-            Project(name: "b", directory: "/b", workstreams: [recent], spaceID: space),
+            Project(name: "a", directory: "/a", workstreams: [old], lastAccessedAt: Date(timeIntervalSince1970: 10), spaceID: space),
+            Project(name: "b", directory: "/b", workstreams: [recent], lastAccessedAt: Date(timeIntervalSince1970: 20), spaceID: space),
             Project(name: "c", directory: "/c", workstreams: [elsewhere], spaceID: otherSpace),
         ]
         return (space, old, recent, elsewhere, projects)
@@ -560,22 +560,14 @@ final class SidebarExpansionTests: XCTestCase {
         XCTAssertEqual(selection, .workstream(f.old.id))
     }
 
-    func testSpaceSwitchFallsBackToMostRecentWorkstreamWhenRememberedIsGone() throws {
+    /// Never another workstream: opening one would start its Coding Agent.
+    func testSpaceSwitchFallsBackToMostRecentProjectWhenNothingRemembered() throws {
         let f = try spaceSwitchFixture()
+        let newest = f.projects[1].id
 
-        XCTAssertEqual(selectionAfterSpaceSwitch(to: f.space, projects: f.projects, rememberedWorkstreamID: UUID()), .workstream(f.recent.id))
-        XCTAssertEqual(selectionAfterSpaceSwitch(to: f.space, projects: f.projects, rememberedWorkstreamID: f.elsewhere.id), .workstream(f.recent.id))
-        XCTAssertEqual(selectionAfterSpaceSwitch(to: f.space, projects: f.projects, rememberedWorkstreamID: nil), .workstream(f.recent.id))
-    }
-
-    func testSpaceSwitchWithoutWorkstreamsSelectsMostRecentProject() throws {
-        let f = try spaceSwitchFixture()
-        let older = Project(name: "older", directory: "/older", lastAccessedAt: Date(timeIntervalSince1970: 10), spaceID: f.space)
-        let newer = Project(name: "newer", directory: "/newer", lastAccessedAt: Date(timeIntervalSince1970: 20), spaceID: f.space)
-
-        let selection = selectionAfterSpaceSwitch(to: f.space, projects: [older, newer], rememberedWorkstreamID: nil)
-
-        XCTAssertEqual(selection, .project(newer.id))
+        XCTAssertEqual(selectionAfterSpaceSwitch(to: f.space, projects: f.projects, rememberedWorkstreamID: UUID()), .project(newest))
+        XCTAssertEqual(selectionAfterSpaceSwitch(to: f.space, projects: f.projects, rememberedWorkstreamID: f.elsewhere.id), .project(newest))
+        XCTAssertEqual(selectionAfterSpaceSwitch(to: f.space, projects: f.projects, rememberedWorkstreamID: nil), .project(newest))
     }
 
     func testSpaceSwitchToEmptySpaceSelectsNothing() throws {

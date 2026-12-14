@@ -25,16 +25,15 @@ func expandedProjectIDs(afterSelecting selection: SidebarSelection?, current: Se
 }
 
 /// What to show after switching to `space`: the workstream remembered for it if it
-/// still lives there, else the space's most recently accessed workstream, else its
-/// most recently accessed project, else nothing.
+/// still lives there, else the space's most recently accessed project, else nothing.
+/// No fallback to another workstream: opening one starts its Coding Agent, and a
+/// remembered workstream was opened this run, so its agent is already running.
 func selectionAfterSpaceSwitch(to space: UUID, projects: [Project], rememberedWorkstreamID: UUID?) -> SidebarSelection? {
     let spaceProjects = projects.filter { $0.spaceID == space }
-    let workstreams = spaceProjects.flatMap(\.workstreams)
-    if let rememberedWorkstreamID, workstreams.contains(where: { $0.id == rememberedWorkstreamID }) {
+    if let rememberedWorkstreamID,
+       spaceProjects.contains(where: { $0.workstreams.contains { $0.id == rememberedWorkstreamID } })
+    {
         return .workstream(rememberedWorkstreamID)
-    }
-    if let recent = workstreams.max(by: { $0.lastAccessedAt < $1.lastAccessedAt }) {
-        return .workstream(recent.id)
     }
     return spaceProjects.max { $0.lastAccessedAt < $1.lastAccessedAt }.map { .project($0.id) }
 }
@@ -92,8 +91,8 @@ struct ProjectSidebar: View {
     }
 
     /// After the active space changes, point the detail pane at the workstream last
-    /// selected in the new space (see `selectionAfterSpaceSwitch`), or clear
-    /// selection when the space is empty.
+    /// selected in the new space, else its most recent project (see
+    /// `selectionAfterSpaceSwitch`), or clear selection when the space is empty.
     private func selectLastOpenedInCurrentSpace() {
         guard let space = UUID(uuidString: currentSpaceID) else { return }
         // If the current selection already lives in the new space, leave it
@@ -511,8 +510,8 @@ struct ProjectSidebar: View {
         .onChange(of: currentSpaceID) { _, _ in
             cachedSortedIDs = recomputeSortedIDs()
             // Drive the detail pane to the new space: reopen the workstream last
-            // selected there (falling back to its most recent workstream, then
-            // project), or clear the selection if the space is empty.
+            // selected there (falling back to its most recent project), or clear
+            // the selection if the space is empty.
             // One-directional: switcher → currentSpaceID → selection. Selecting a
             // project or workstream must never change currentSpaceID (would loop).
             selectLastOpenedInCurrentSpace()
