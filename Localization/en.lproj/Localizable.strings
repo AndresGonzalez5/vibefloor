@@ -401,6 +401,9 @@
 "Fast-forward this branch with the latest changes from origin" = "Fast-forward this branch with the latest changes from origin";
 "Pull failed" = "Pull failed";
 "Pulling…" = "Pulling…";
+"Up to date" = "Up to date";
+"1 new commit" = "1 new commit";
+"%lld new commits" = "%lld new commits";
 
 /* Script approval */
 "Teardown" = "Teardown";

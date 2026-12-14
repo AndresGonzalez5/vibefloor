@@ -315,6 +315,27 @@ final class GitOperationsTests: XCTestCase {
         XCTAssertEqual(gitOutput(["rev-parse", "refs/remotes/origin/development"], in: repoDir), remoteDevSHA)
     }
 
+    // MARK: - pullCurrentBranch
+
+    func testPullCurrentBranchReportsNewCommitCount() throws {
+        let remoteDir = tempDir.appendingPathComponent("remote-pull")
+        try FileManager.default.createDirectory(at: remoteDir, withIntermediateDirectories: true)
+        git(["init", "-b", "main"], in: remoteDir)
+        git(["-c", "user.email=test@test.com", "-c", "user.name=Test",
+             "commit", "--allow-empty", "-m", "init"], in: remoteDir)
+
+        let repoDir = tempDir.appendingPathComponent("cloned-pull")
+        git(["clone", remoteDir.path, repoDir.path], in: tempDir)
+
+        for message in ["second", "third"] {
+            git(["-c", "user.email=test@test.com", "-c", "user.name=Test",
+                 "commit", "--allow-empty", "-m", message], in: remoteDir)
+        }
+
+        XCTAssertEqual(GitOperations.pullCurrentBranch(at: repoDir.path), .success(newCommits: 2))
+        XCTAssertEqual(GitOperations.pullCurrentBranch(at: repoDir.path), .success(newCommits: 0))
+    }
+
     // MARK: - fileStatuses
 
     func testFileStatusesReturnsModifiedForTrackedChanges() throws {

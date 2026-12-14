@@ -401,6 +401,9 @@
 "Fast-forward this branch with the latest changes from origin" = "Avanza esta rama con los últimos cambios del origen";
 "Pull failed" = "No se pudo actualizar";
 "Pulling…" = "Actualizando…";
+"Up to date" = "Al día";
+"1 new commit" = "1 commit nuevo";
+"%lld new commits" = "%lld commits nuevos";
 
 /* Script approval */
 "Teardown" = "Desmontaje";

@@ -28,6 +28,8 @@ struct ProjectOverviewView: View {
     @State private var isPulling = false
     @State private var pullErrorMessage: String?
     @State private var showPullError = false
+    /// New-commit count of the last successful pull, shown in the button for ~3 s.
+    @State private var pullOutcome: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -66,21 +68,30 @@ struct ProjectOverviewView: View {
                                             pullCurrentBranch()
                                         } label: {
                                             if isPulling {
-                                                HStack(spacing: 4) {
-                                                    ProgressView()
-                                                        .controlSize(.small)
-                                                        .scaleEffect(0.7)
-                                                    Text("Pulling…")
+                                                Text("Pulling…")
+                                            } else if let pullOutcome {
+                                                if pullOutcome == 0 {
+                                                    Label("Up to date", systemImage: "checkmark")
+                                                } else if pullOutcome == 1 {
+                                                    Text("1 new commit")
+                                                } else {
+                                                    Text("\(pullOutcome) new commits")
                                                 }
                                             } else {
                                                 Label("Pull", systemImage: "arrow.down.circle")
-                                                    .labelStyle(.titleAndIcon)
                                             }
                                         }
+                                        .labelStyle(.titleAndIcon)
                                         .buttonStyle(.bordered)
                                         .controlSize(.small)
                                         .disabled(isPulling)
                                         .help("Fast-forward this branch with the latest changes from origin")
+
+                                        // Outside the button: a ProgressView in a bordered button label often doesn't render.
+                                        if isPulling {
+                                            ProgressView()
+                                                .controlSize(.small)
+                                        }
                                     }
                                 }
                             }
@@ -117,7 +128,7 @@ struct ProjectOverviewView: View {
                                         RepoChangesPopover(detail: repoDetail, directory: project.directory) {
                                             showRepoChanges = false
                                             repoDetail = nil
-                                            appEnv.refreshRepoInfo(for: project.directory)
+                                            appEnv.refreshRepoInfo(for: project.directory, force: true)
                                         }
                                     }
                                 }
@@ -413,13 +424,17 @@ struct ProjectOverviewView: View {
     private func pullCurrentBranch() {
         let dir = project.directory
         isPulling = true
+        pullOutcome = nil
         Task.detached {
             let result = GitOperations.pullCurrentBranch(at: dir)
             await MainActor.run {
                 isPulling = false
                 switch result {
-                case .success:
-                    appEnv.refreshRepoInfo(for: dir)
+                case let .success(newCommits):
+                    pullOutcome = newCommits
+                    appEnv.refreshRepoInfo(for: dir, force: true)
+                    // ponytail: no generation check; a second pull inside 3 s can have its result cleared early.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { pullOutcome = nil }
                 case .failure(let message):
                     pullErrorMessage = message
                     showPullError = true

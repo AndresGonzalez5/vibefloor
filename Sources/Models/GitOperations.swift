@@ -1073,33 +1073,35 @@ enum GitOperations {
         return result
     }
 
-    enum PullResult {
-        case success(String)
+    enum PullResult: Equatable {
+        case success(newCommits: Int)
         case failure(String)
     }
 
     /// Run `git pull --ff-only` on whatever branch is currently checked out at `path`.
-    /// Returns stdout on success and stderr (or an explanatory message) on failure.
+    /// Returns how many commits the pull brought in on success, and stderr
+    /// (or an explanatory message) on failure.
     static func pullCurrentBranch(at path: String) -> PullResult {
         guard let gitPath else { return .failure("git not found") }
+        // nil on an unborn branch: every commit after the pull is then new.
+        let oldHead = run(args: ["rev-parse", "HEAD"], in: path)?.trimmingCharacters(in: .whitespacesAndNewlines)
         let process = Process()
-        let outPipe = Pipe()
         let errPipe = Pipe()
         process.executableURL = URL(fileURLWithPath: gitPath)
         process.arguments = ["pull", "--ff-only"]
         process.currentDirectoryURL = URL(fileURLWithPath: path)
-        process.standardOutput = outPipe
+        process.standardOutput = FileHandle.nullDevice
         process.standardError = errPipe
         do {
             try process.run()
             process.waitUntilExit()
-            let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
             let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-            let out = String(data: outData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let err = String(data: errData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             if process.terminationStatus == 0 {
-                let msg = out.isEmpty ? err : out
-                return .success(msg)
+                let range = oldHead.map { "\($0)..HEAD" } ?? "HEAD"
+                let count = run(args: ["rev-list", "--count", range], in: path)
+                    .flatMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) } ?? 0
+                return .success(newCommits: count)
             }
             let reason = err.isEmpty ? "git pull failed (exit \(process.terminationStatus))" : err
             return .failure(reason)
