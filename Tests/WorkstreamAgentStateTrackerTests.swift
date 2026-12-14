@@ -170,6 +170,39 @@ final class WorkstreamAgentStateTrackerTests: XCTestCase {
         XCTAssertEqual(tracker.state(for: wsID), .working)
     }
 
+    /// A long tool (build, tests) is silent until it returns: a run with a
+    /// tool in flight only stalls past the in-flight allowance.
+    func testToolInFlightStallsOnlyPastInFlightThreshold() {
+        handle(.waiting(agentId: "main"))
+        handle(.toolStart(agentId: "main", tool: "Bash", activity: "Running command"))
+        backdateMainRun(secondsAgo: 6 * 60)
+        tracker.sweepForStalls(now: Date())
+        XCTAssertEqual(tracker.runs(for: wsID)[0].state, .working)
+        XCTAssertEqual(tracker.state(for: wsID), .working)
+
+        backdateMainRun(secondsAgo: WorkstreamAgentStateTracker.reapThresholdInFlight + 10)
+        tracker.sweepForStalls(now: Date())
+        XCTAssertEqual(tracker.runs(for: wsID)[0].state, .stalled)
+        XCTAssertEqual(tracker.state(for: wsID), .stalled)
+    }
+
+    /// Between tools nothing is in flight, so the plain stall threshold
+    /// applies; a minute of silence stays well under it.
+    func testRunBetweenToolsStallsPastStallThreshold() {
+        handle(.waiting(agentId: "main"))
+        handle(.toolStart(agentId: "main", tool: "Bash", activity: "Running command"))
+        handle(.toolDone(agentId: "main"))
+        backdateMainRun(secondsAgo: 60)
+        tracker.sweepForStalls(now: Date())
+        XCTAssertEqual(tracker.runs(for: wsID)[0].state, .working)
+        XCTAssertEqual(tracker.state(for: wsID), .working)
+
+        backdateMainRun(secondsAgo: WorkstreamAgentStateTracker.stallThreshold + 10)
+        tracker.sweepForStalls(now: Date())
+        XCTAssertEqual(tracker.runs(for: wsID)[0].state, .stalled)
+        XCTAssertEqual(tracker.state(for: wsID), .stalled)
+    }
+
     func testStalledSweepSkippedWhileAwaitingPermission() {
         tracker.currentSelection = wsID
         handle(.waiting(agentId: "main"))
@@ -960,7 +993,7 @@ final class WorkstreamAgentStateTrackerTests: XCTestCase {
         XCTAssertEqual(tracker.state(for: wsID), .compacting)
         XCTAssertNil(tracker.runs(for: wsID).first?.activity)
 
-        tracker.sweepForStalls(now: Date().addingTimeInterval(60))
+        tracker.sweepForStalls(now: Date().addingTimeInterval(WorkstreamAgentStateTracker.stallThreshold + 10))
         XCTAssertEqual(tracker.state(for: wsID), .compacting)
         XCTAssertEqual(tracker.runs(for: wsID).first?.state, .working)
 
@@ -1257,15 +1290,15 @@ final class WorkstreamAgentStateTrackerTests: XCTestCase {
         XCTAssertEqual(tracker.runs(for: wsID).map(\.id), ["sub-1"])
     }
 
-    /// Main's Stop drops children that already went quiet (stalled), so a
-    /// lost SubagentStop can't hold the roster open past the turn.
-    func testMainIdleDropsStalledChildren() {
+    /// A quiet child (lost SubagentStop) is reaped before it could stall, so
+    /// it can't hold the roster open past the turn.
+    func testQuietChildIsReapedBeforeItStalls() {
         handle(.waiting(agentId: "main"))
         handle(.created(agentId: "sub-1", name: "Explore", palette: 1))
         handle(.created(agentId: "sub-2", name: "Plan", palette: 2))
         backdate("sub-1", secondsAgo: WorkstreamAgentStateTracker.stallThreshold + 5)
         tracker.sweepForStalls(now: Date())
-        XCTAssertEqual(tracker.runs(for: wsID).first(where: { $0.id == "sub-1" })?.state, .stalled)
+        XCTAssertNil(tracker.runs(for: wsID).first(where: { $0.id == "sub-1" }))
 
         handle(.idle(agentId: "main"))
         XCTAssertEqual(tracker.runs(for: wsID).map(\.id), ["sub-2"])
@@ -1275,7 +1308,7 @@ final class WorkstreamAgentStateTrackerTests: XCTestCase {
     func testToolDoneUnstallsRunAndRow() {
         handle(.waiting(agentId: "main"))
         handle(.toolStart(agentId: "main", tool: "Bash", activity: "Running command"))
-        backdateMainRun(secondsAgo: WorkstreamAgentStateTracker.stallThreshold + 5)
+        backdateMainRun(secondsAgo: WorkstreamAgentStateTracker.reapThresholdInFlight + 5)
         tracker.sweepForStalls(now: Date())
         XCTAssertEqual(tracker.state(for: wsID), .stalled)
         XCTAssertEqual(tracker.runs(for: wsID)[0].state, .stalled)
@@ -1345,7 +1378,7 @@ final class WorkstreamAgentStateTrackerTests: XCTestCase {
         handle(.waiting(agentId: "main"))
         handle(.toolStart(agentId: "main", tool: "Bash", activity: "Running command"))
         handle(.created(agentId: "sub-1", name: "Explore", palette: 1))
-        backdate("main", secondsAgo: WorkstreamAgentStateTracker.stallThreshold + 5)
+        backdate("main", secondsAgo: WorkstreamAgentStateTracker.reapThresholdInFlight + 5)
         backdate("sub-1", secondsAgo: WorkstreamAgentStateTracker.stallThreshold + 5)
         tracker.sweepForStalls(now: Date())
         XCTAssertEqual(tracker.state(for: wsID), .stalled)
@@ -1400,7 +1433,7 @@ final class WorkstreamAgentStateTrackerTests: XCTestCase {
     func testSubagentToolActivityUnstallsRow() {
         handle(.waiting(agentId: "main"))
         handle(.toolStart(agentId: "main", tool: "Task", activity: "Delegating"))
-        backdateMainRun(secondsAgo: WorkstreamAgentStateTracker.stallThreshold + 5)
+        backdateMainRun(secondsAgo: WorkstreamAgentStateTracker.reapThresholdInFlight + 5)
         tracker.sweepForStalls(now: Date())
         XCTAssertEqual(tracker.state(for: wsID), .stalled)
 
@@ -1409,29 +1442,29 @@ final class WorkstreamAgentStateTrackerTests: XCTestCase {
         XCTAssertEqual(tracker.state(for: wsID), .working)
     }
 
-    /// A stalled child blocked on a prompt still needs the user: main's Stop
-    /// must not purge it with the other stalled children.
-    func testMainIdleKeepsStalledChildWaitingOnUser() {
+    /// A quiet child blocked on a prompt still needs the user: neither the
+    /// sweep nor main's Stop may purge it.
+    func testMainIdleKeepsQuietChildWaitingOnUser() {
         handle(.waiting(agentId: "main"))
         handle(.created(agentId: "sub-1", name: "Explore", palette: 1))
+        handle(.status(agentId: "sub-1", status: "permissionRequired"))
         backdate("sub-1", secondsAgo: WorkstreamAgentStateTracker.stallThreshold + 5)
         tracker.sweepForStalls(now: Date())
-        XCTAssertEqual(tracker.runs(for: wsID).first(where: { $0.id == "sub-1" })?.state, .stalled)
+        XCTAssertEqual(tracker.runs(for: wsID).first(where: { $0.id == "sub-1" })?.state, .working)
 
-        handle(.status(agentId: "sub-1", status: "permissionRequired"))
         handle(.idle(agentId: "main"))
         XCTAssertEqual(tracker.runs(for: wsID).map(\.id), ["sub-1"])
     }
 
-    /// A background child stalls during a long tool (build, tests); main's
-    /// Stop must keep it and the row working, leaving it to the reaper.
-    func testMainIdleKeepsStalledChildMidTool() {
+    /// A background child stays Working through a long tool (build, tests);
+    /// main's Stop must keep it and the row working, leaving it to the reaper.
+    func testMainIdleKeepsChildMidTool() {
         handle(.waiting(agentId: "main"))
         handle(.created(agentId: "sub-1", name: "Explore", palette: 1))
         handle(.toolStart(agentId: "sub-1", tool: "Bash", activity: "Running command"))
         backdate("sub-1", secondsAgo: WorkstreamAgentStateTracker.stallThreshold + 5)
         tracker.sweepForStalls(now: Date())
-        XCTAssertEqual(tracker.runs(for: wsID).first(where: { $0.id == "sub-1" })?.state, .stalled)
+        XCTAssertEqual(tracker.runs(for: wsID).first(where: { $0.id == "sub-1" })?.state, .working)
 
         handle(.idle(agentId: "main"))
         XCTAssertEqual(tracker.runs(for: wsID).map(\.id), ["sub-1"])

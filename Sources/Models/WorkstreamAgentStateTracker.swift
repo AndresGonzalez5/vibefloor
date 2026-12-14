@@ -74,8 +74,8 @@ final class WorkstreamAgentStateTracker: ObservableObject {
         /// question tool). Waiting runs never sweep to stalled, and any live
         /// waiter suppresses the row-level stall promotion.
         var isWaitingForUser: Bool = false
-        /// True while the run compacts its context. Compaction is silent for
-        /// ~60s, past the stall threshold, so it gets the in-flight cutoff.
+        /// True while the run compacts its context. Compaction is silent
+        /// like a running tool, so it gets the in-flight cutoff.
         var isCompacting: Bool = false
         /// Var: a new user prompt restarts the main run's elapsed clock.
         var startedAt: Date
@@ -114,12 +114,14 @@ final class WorkstreamAgentStateTracker: ObservableObject {
         }
     }
 
-    static let stallThreshold: TimeInterval = 45
+    /// Silence after which a working run with no tool in flight is stalled.
+    static let stallThreshold: TimeInterval = 300
     /// Silence after which a non-waiting subagent is presumed gone (its stop
     /// hook was lost) and swept out of the roster.
     static let reapThreshold: TimeInterval = 120
-    /// A run mid-tool is silent until the tool returns (builds and tests
-    /// routinely exceed 2 min; Claude's Bash tool allows up to 10).
+    /// A run mid-tool or compacting is silent until it returns (builds and
+    /// tests routinely exceed 2 min; Claude's Bash tool allows up to 10), so
+    /// it is reaped or stalled only after this.
     static let reapThresholdInFlight: TimeInterval = 600
     private static let sweepInterval: TimeInterval = 15
     private static let contextReadInterval: TimeInterval = 5
@@ -849,7 +851,8 @@ final class WorkstreamAgentStateTracker: ObservableObject {
         sweepTimer = timer
     }
 
-    /// Marks runs stalled when they haven't emitted an event since `now - stallThreshold`.
+    /// Marks runs stalled when they haven't emitted an event since `now - stallThreshold`
+    /// (`reapThresholdInFlight` while a tool is in flight or compacting).
     /// Internal (not private) so tests can sweep with backdated timestamps.
     func sweepForStalls(now: Date = Date()) {
         let cutoff = now.addingTimeInterval(-Self.stallThreshold)
@@ -874,7 +877,8 @@ final class WorkstreamAgentStateTracker: ObservableObject {
             // on the user isn't stalling, even if row state hasn't caught up.
             let anyWaiting = updated.contains(where: { $0.isWaitingForUser })
             for idx in updated.indices {
-                let stallCutoff = updated[idx].isCompacting ? reapInFlightCutoff : cutoff
+                let inFlight = updated[idx].isCompacting || updated[idx].activity != nil
+                let stallCutoff = inFlight ? reapInFlightCutoff : cutoff
                 guard updated[idx].state == .working, updated[idx].lastEventAt < stallCutoff else { continue }
                 if updated[idx].isWaitingForUser { continue }
                 if anyWaiting { continue }
