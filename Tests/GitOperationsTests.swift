@@ -292,6 +292,29 @@ final class GitOperationsTests: XCTestCase {
         XCTAssertNotEqual(beforeSHA, remoteSHA, "Remote tracking ref should have advanced")
     }
 
+    func testFetchDefaultBranchRefreshesOriginDevelopment() throws {
+        // New worktrees branch from origin/development when it exists, so that
+        // is the ref the fetch must refresh (not the remote HEAD's main).
+        let remoteDir = tempDir.appendingPathComponent("remote-dev-fetch")
+        try FileManager.default.createDirectory(at: remoteDir, withIntermediateDirectories: true)
+        git(["init", "-b", "main"], in: remoteDir)
+        git(["-c", "user.email=test@test.com", "-c", "user.name=Test",
+             "commit", "--allow-empty", "-m", "init"], in: remoteDir)
+        git(["branch", "development"], in: remoteDir)
+
+        let repoDir = tempDir.appendingPathComponent("cloned-dev-fetch")
+        git(["clone", remoteDir.path, repoDir.path], in: tempDir)
+
+        git(["checkout", "development"], in: remoteDir)
+        git(["-c", "user.email=test@test.com", "-c", "user.name=Test",
+             "commit", "--allow-empty", "-m", "dev work"], in: remoteDir)
+        let remoteDevSHA = gitOutput(["rev-parse", "refs/heads/development"], in: remoteDir)
+
+        GitOperations.fetchDefaultBranch(at: repoDir.path)
+
+        XCTAssertEqual(gitOutput(["rev-parse", "refs/remotes/origin/development"], in: repoDir), remoteDevSHA)
+    }
+
     // MARK: - fileStatuses
 
     func testFileStatusesReturnsModifiedForTrackedChanges() throws {

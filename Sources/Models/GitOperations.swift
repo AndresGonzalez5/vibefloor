@@ -1110,7 +1110,9 @@ enum GitOperations {
 
     // MARK: - Private
 
-    /// Fetch the default branch from origin. Fails silently when there is no
+    /// Fetch from origin the branch new worktrees are based on: the remote
+    /// branch `defaultBranchUncached` picks (e.g. `origin/development`), else
+    /// the remote HEAD's branch, else `main`. Fails silently when there is no
     /// remote or the network is unreachable.
     static func fetchDefaultBranch(at path: String) {
         // Check if origin remote exists first (fast, no network)
@@ -1118,7 +1120,10 @@ enum GitOperations {
 
         // Determine which branch to fetch
         let branch: String
-        if let ref = run(args: ["symbolic-ref", "refs/remotes/origin/HEAD", "--short"], in: path) {
+        let base = defaultBranchUncached(at: path)
+        if base.hasPrefix("origin/") {
+            branch = String(base.dropFirst("origin/".count))
+        } else if let ref = run(args: ["symbolic-ref", "refs/remotes/origin/HEAD", "--short"], in: path) {
             // e.g. "origin/main" -> "main"
             branch = ref.trimmingCharacters(in: .whitespacesAndNewlines)
                 .replacingOccurrences(of: "origin/", with: "")
