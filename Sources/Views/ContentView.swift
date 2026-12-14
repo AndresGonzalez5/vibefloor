@@ -66,6 +66,13 @@ func cycledWorkstreamID(
     return sorted[next].id
 }
 
+/// Next workstream waiting for the user (⌘J), only among projects in `spaceID`.
+/// Spaces separate work from personal projects, so ⌘J never pulls across them.
+func nextWaitingWorkstreamID(queue: [UUID], projects: [Project], spaceID: UUID?, current: UUID?) -> UUID? {
+    let inSpace = Set(projects.filter { $0.spaceID == spaceID }.flatMap(\.workstreams).map(\.id))
+    return WorkstreamAgentStateTracker.nextWaiting(in: queue.filter(inSpace.contains), after: current)
+}
+
 func commandKeyNotification(charactersIgnoringModifiers: String?, modifierFlags: NSEvent.ModifierFlags) -> Notification.Name? {
     guard let charactersIgnoringModifiers else { return nil }
     let flags = modifierFlags.intersection(.deviceIndependentFlagsMask)
@@ -435,6 +442,9 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .prevWorkstream)) { _ in
             cycleWorkstream(direction: -1)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .nextWaitingWorkstream)) { _ in
+            selectNextWaitingWorkstream()
+        }
         .onReceive(NotificationCenter.default.publisher(for: .nextProject)) { _ in
             cycleProject(direction: 1)
         }
@@ -634,6 +644,29 @@ struct ContentView: View {
         if selection?.workstreamID != nil || selection?.projectID != nil {
             guard let id = cycledWorkstreamID(in: project, selectedWorkstreamID: selection?.workstreamID, direction: direction) else { return }
             deferSelection(.workstream(id))
+        }
+    }
+
+    /// ⌘J: select the next waiting workstream in the current Space and focus
+    /// its Coding Agent; beep when nothing waits there.
+    private func selectNextWaitingWorkstream() {
+        guard let id = nextWaitingWorkstreamID(
+            queue: agentStateTracker.waitingQueue,
+            projects: projects,
+            spaceID: UUID(uuidString: currentSpaceID),
+            current: selection?.workstreamID
+        ) else {
+            NSSound.beep()
+            return
+        }
+        // Same timing as the sidebar's selectAndFocusAgent.
+        if selection == .workstream(id) {
+            NotificationCenter.default.post(name: .focusAgent, object: nil)
+            return
+        }
+        selection = .workstream(id)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            NotificationCenter.default.post(name: .focusAgent, object: nil)
         }
     }
 

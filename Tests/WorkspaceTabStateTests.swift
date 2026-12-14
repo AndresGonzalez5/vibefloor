@@ -497,6 +497,32 @@ final class WorkspaceTabStateTests: XCTestCase {
 
         XCTAssertEqual(id, previousID)
     }
+
+    func testNextWaitingWorkstreamStaysInCurrentSpace() {
+        let work = UUID(), personal = UUID()
+        let workA = Workstream(name: "a"), workB = Workstream(name: "b"), home = Workstream(name: "home")
+        let projects = [
+            Project(name: "work", directory: "/work", workstreams: [workA, workB], spaceID: work),
+            Project(name: "personal", directory: "/personal", workstreams: [home], spaceID: personal),
+        ]
+        let queue = [workA.id, home.id, workB.id]
+
+        XCTAssertEqual(nextWaitingWorkstreamID(queue: queue, projects: projects, spaceID: work, current: nil), workA.id)
+        XCTAssertEqual(nextWaitingWorkstreamID(queue: queue, projects: projects, spaceID: work, current: workA.id), workB.id)
+        XCTAssertEqual(nextWaitingWorkstreamID(queue: queue, projects: projects, spaceID: work, current: workB.id), workA.id)
+        XCTAssertEqual(nextWaitingWorkstreamID(queue: queue, projects: projects, spaceID: personal, current: workA.id), home.id)
+    }
+
+    func testNextWaitingWorkstreamIsNilWhenOnlyOtherSpacesWait() {
+        let work = UUID(), personal = UUID()
+        let home = Workstream(name: "home")
+        let projects = [
+            Project(name: "work", directory: "/work", workstreams: [Workstream(name: "a")], spaceID: work),
+            Project(name: "personal", directory: "/personal", workstreams: [home], spaceID: personal),
+        ]
+
+        XCTAssertNil(nextWaitingWorkstreamID(queue: [home.id], projects: projects, spaceID: work, current: nil))
+    }
 }
 
 final class SidebarExpansionTests: XCTestCase {

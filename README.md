@@ -147,6 +147,7 @@ Every workstream terminal has access to:
 | Shortcut | Action |
 |---|---|
 | `Cmd+[` / `]` | Cycle workstreams |
+| `Cmd+J` | Next workstream waiting for you (current Space) |
 | `Cmd+Up` / `Down` | Cycle projects |
 | `Cmd+0` | Back to project |
 

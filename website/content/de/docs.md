@@ -178,6 +178,7 @@ Factory Floor ist tastaturorientiert. Hier ist alles.
 |----------|--------|
 | ⌘[ | Vorheriger Workstream |
 | ⌘] | Nächster Workstream |
+| ⌘J | Nächster Workstream, der auf dich wartet (aktueller Bereich) |
 | ⌘↑ | Vorheriges Projekt |
 | ⌘↓ | Nächstes Projekt |
 | ⌘0 | Zurück zum Projekt |

@@ -220,6 +220,8 @@
 "Close tab" = "Stäng flik";
 "Address bar" = "Adressfält";
 "Back to project" = "Tillbaka till projekt";
+"Next Waiting Workstream" = "Nästa väntande arbetsflöde";
+"Next workstream waiting for you" = "Nästa arbetsflöde som väntar på dig";
 "Switch tab" = "Byt flik";
 "Previous tab" = "Föregående flik";
 "Next tab" = "Nästa flik";

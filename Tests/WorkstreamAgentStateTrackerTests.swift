@@ -239,6 +239,78 @@ final class WorkstreamAgentStateTrackerTests: XCTestCase {
         XCTAssertEqual(tracker.attentionCount, 2)
     }
 
+    // MARK: - Waiting queue (⌘J)
+
+    func testDoneEntersWaitingQueueAndNewPromptRemovesIt() {
+        handle(.waiting(agentId: "main"))
+        handle(.idle(agentId: "main"))
+        XCTAssertEqual(tracker.waitingQueue, [wsID])
+
+        handle(.waiting(agentId: "main"))
+        XCTAssertEqual(tracker.waitingQueue, [])
+        XCTAssertTrue(tracker.waitingSince.isEmpty)
+    }
+
+    func testMarkSeenAndClearRemoveFromWaitingQueue() {
+        handle(.idle(agentId: "main"))
+        tracker.markSeen(workstreamID: wsID)
+        XCTAssertEqual(tracker.waitingQueue, [])
+
+        handle(.idle(agentId: "main"))
+        XCTAssertEqual(tracker.waitingQueue, [wsID])
+        tracker.clear(workstreamID: wsID)
+        XCTAssertEqual(tracker.waitingQueue, [])
+    }
+
+    func testResetForTestingEmptiesWaitingSince() {
+        handle(.idle(agentId: "main"))
+        XCTAssertFalse(tracker.waitingSince.isEmpty)
+        tracker.resetForTesting()
+        XCTAssertTrue(tracker.waitingSince.isEmpty)
+    }
+
+    /// The first to finish has the larger uuid, so a tie-break order would fail.
+    func testWaitingQueueOrdersOldestFirst() throws {
+        let first = try XCTUnwrap(UUID(uuidString: "FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF"))
+        let second = try XCTUnwrap(UUID(uuidString: "00000000-0000-0000-0000-000000000001"))
+        tracker.workstreamLookup = { dir in
+            dir == "/tmp/ff-first" ? first : dir == "/tmp/ff-second" ? second : nil
+        }
+        tracker.handle(projectDir: "/tmp/ff-first", event: .idle(agentId: "main"))
+        Thread.sleep(forTimeInterval: 0.01)
+        tracker.handle(projectDir: "/tmp/ff-second", event: .idle(agentId: "main"))
+
+        XCTAssertEqual(tracker.waitingQueue, [first, second])
+    }
+
+    func testDoneThenPermissionKeepsWaitingSince() throws {
+        let other = try XCTUnwrap(UUID(uuidString: "00000000-0000-0000-0000-000000000001"))
+        tracker.workstreamLookup = { dir in
+            dir == self.projectDir ? self.wsID : dir == "/tmp/ff-other" ? other : nil
+        }
+        tracker.handle(projectDir: projectDir, event: .idle(agentId: "main"))
+        let since = try XCTUnwrap(tracker.waitingSince[wsID])
+        Thread.sleep(forTimeInterval: 0.01)
+        tracker.handle(projectDir: "/tmp/ff-other", event: .idle(agentId: "main"))
+
+        tracker.handle(projectDir: projectDir, event: .status(agentId: "main", status: "permissionRequired"))
+        XCTAssertEqual(tracker.state(for: wsID), .needsAttention(.permission))
+        XCTAssertEqual(tracker.waitingSince[wsID], since)
+        XCTAssertEqual(tracker.waitingQueue, [wsID, other])
+    }
+
+    func testNextWaitingFollowsQueueAndWraps() {
+        typealias Tracker = WorkstreamAgentStateTracker
+        let a = UUID(), b = UUID(), c = UUID()
+        XCTAssertNil(Tracker.nextWaiting(in: [], after: a))
+        XCTAssertNil(Tracker.nextWaiting(in: [], after: nil))
+        XCTAssertEqual(Tracker.nextWaiting(in: [a, b, c], after: nil), a)
+        XCTAssertEqual(Tracker.nextWaiting(in: [a, b, c], after: UUID()), a)
+        XCTAssertEqual(Tracker.nextWaiting(in: [a, b, c], after: b), c)
+        XCTAssertEqual(Tracker.nextWaiting(in: [a, b, c], after: c), a)
+        XCTAssertEqual(Tracker.nextWaiting(in: [a], after: a), a)
+    }
+
     // MARK: - Stall detection
 
     func testStaleRunSweepsToStalled() {

@@ -220,6 +220,8 @@
 "Close tab" = "Cerrar pestaña";
 "Address bar" = "Barra de direcciones";
 "Back to project" = "Volver al proyecto";
+"Next Waiting Workstream" = "Siguiente flujo de trabajo en espera";
+"Next workstream waiting for you" = "Siguiente flujo de trabajo que te espera";
 "Switch tab" = "Cambiar pestaña";
 "Previous tab" = "Pestaña anterior";
 "Next tab" = "Pestaña siguiente";

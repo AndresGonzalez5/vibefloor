@@ -31,6 +31,7 @@ extension Notification.Name {
     static let openExternalTerminal = Notification.Name("factoryfloor.openExternalTerminal")
     static let nextWorkstream = Notification.Name("factoryfloor.nextWorkstream")
     static let prevWorkstream = Notification.Name("factoryfloor.prevWorkstream")
+    static let nextWaitingWorkstream = Notification.Name("factoryfloor.nextWaitingWorkstream")
     static let nextProject = Notification.Name("factoryfloor.nextProject")
     static let prevProject = Notification.Name("factoryfloor.prevProject")
     static let archiveWorkstream = Notification.Name("factoryfloor.archiveWorkstream")
@@ -451,6 +452,11 @@ struct FF2App: App {
                     NotificationCenter.default.post(name: .prevWorkstream, object: nil)
                 }
                 .keyboardShortcut("[", modifiers: .command)
+
+                Button("Next Waiting Workstream") {
+                    NotificationCenter.default.post(name: .nextWaitingWorkstream, object: nil)
+                }
+                .keyboardShortcut("j", modifiers: .command)
 
                 Button("Next Project") {
                     NotificationCenter.default.post(name: .nextProject, object: nil)

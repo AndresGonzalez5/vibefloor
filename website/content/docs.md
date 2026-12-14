@@ -187,6 +187,7 @@ Factory Floor is keyboard-first. Here's everything.
 |----------|--------|
 | ⌘[ | Previous workstream |
 | ⌘] | Next workstream |
+| ⌘J | Next workstream waiting for you (current Space) |
 | ⌘↑ | Previous project |
 | ⌘↓ | Next project |
 | ⌘0 | Back to project |
