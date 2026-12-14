@@ -2524,6 +2524,7 @@ private struct TerminalSurfaceView: NSViewRepresentable {
             terminalView.notifySizeChanged(size)
         }
 
+        terminalView.takesKeyboard = isFocused
         if isFocused {
             DispatchQueue.main.async {
                 terminalView.window?.makeFirstResponder(terminalView)

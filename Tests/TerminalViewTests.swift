@@ -1,9 +1,10 @@
-// ABOUTME: Tests for terminal input coordinate conversion.
+// ABOUTME: Tests for terminal input coordinate conversion and sidebar key routing.
 // ABOUTME: Verifies AppKit mouse positions are translated to Ghostty's top-left Y axis.
 
 import Cocoa
-import XCTest
 @testable import FactoryFloor
+import SwiftUI
+import XCTest
 
 @MainActor
 final class TerminalViewTests: XCTestCase {
@@ -14,5 +15,58 @@ final class TerminalViewTests: XCTestCase {
 
         XCTAssertEqual(point.x, 25)
         XCTAssertEqual(point.y, 90)
+    }
+
+    func testIsInSidebarColumnOnlyForTheFirstSplitViewColumn() {
+        let split = NSSplitView()
+        let sidebar = NSView()
+        let detail = NSView()
+        split.addArrangedSubview(sidebar)
+        split.addArrangedSubview(detail)
+        let sidebarList = NSTableView()
+        let detailList = NSTableView()
+        sidebar.addSubview(sidebarList)
+        detail.addSubview(detailList)
+
+        XCTAssertTrue(isInSidebarColumn(sidebarList))
+        XCTAssertFalse(isInSidebarColumn(detailList))
+        XCTAssertFalse(isInSidebarColumn(NSTableView()))
+    }
+
+    /// The sidebar key routing in AppDelegate only fires when the sidebar
+    /// list is an NSTableView in the split view's first column (on macOS 26
+    /// it is SwiftUIOutlineListView, an NSOutlineView).
+    func testSidebarListIsATableViewInTheSidebarColumn() throws {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 600, height: 400),
+            styleMask: [.titled, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = NSHostingView(rootView: SidebarFixture())
+        window.contentView?.layoutSubtreeIfNeeded()
+
+        func firstTable(in view: NSView) -> NSTableView? {
+            view as? NSTableView ?? view.subviews.lazy.compactMap(firstTable).first
+        }
+        let list = try XCTUnwrap(firstTable(in: XCTUnwrap(window.contentView)))
+        XCTAssertTrue(isInSidebarColumn(list))
+    }
+}
+
+private struct SidebarFixture: View {
+    @State private var selection: Int?
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: $selection) {
+                ForEach(0 ..< 3, id: \.self) { Text(verbatim: "Row \($0)") }
+            }
+            .listStyle(.sidebar)
+        } detail: {
+            Color.clear
+        }
     }
 }
