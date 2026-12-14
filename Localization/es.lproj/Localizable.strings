@@ -486,3 +486,5 @@
 "Discard unsaved edits" = "Descartar los cambios sin guardar";
 "Could Not Delete" = "No se pudo eliminar";
 "Could not delete \"%@\"." = "No se pudo eliminar \"%@\".";
+"Add Prompt" = "Añadir indicación";
+"Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Up to nine prompts." = "Pulsa ⌘2 o ⌘↩ en el Coding Agent para abrir esta lista y después un número para escribir esa indicación en el agente. Intro la envía. Hasta nueve indicaciones.";

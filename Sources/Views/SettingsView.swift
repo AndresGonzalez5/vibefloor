@@ -282,6 +282,37 @@ struct SettingsView: View {
                         .font(.caption)
                         .fontWeight(.medium)
                         .foregroundStyle(.secondary)
+
+                    let prompts = Binding(
+                        get: { AgentPrompts.decode(promptsJSON) },
+                        set: { promptsJSON = AgentPrompts.encode($0) }
+                    )
+                    ForEach(prompts) { $prompt in
+                        HStack(alignment: .top, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                TextField("Name", text: $prompt.name)
+                                TextEditor(text: $prompt.text)
+                                    .font(.system(.body, design: .monospaced))
+                                    .frame(minHeight: 60)
+                            }
+                            Button {
+                                prompts.wrappedValue.removeAll { $0.id == prompt.id }
+                            } label: {
+                                Image(systemName: "minus.circle")
+                            }
+                            .buttonStyle(.borderless)
+                            .help("Remove")
+                        }
+                    }
+
+                    Button("Add Prompt") {
+                        prompts.wrappedValue.append(AgentPrompt(id: UUID(), name: "", text: ""))
+                    }
+                    .disabled(prompts.wrappedValue.count >= AgentPrompts.maxCount)
+
+                    Text("Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Up to nine prompts.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
 
