@@ -398,6 +398,23 @@ final class WorkspaceTabStateTests: XCTestCase {
         XCTAssertEqual(reordered, [.info, .agent, terminalC, terminalA, browserB])
     }
 
+    func testClosingOnlyCustomTabReturnsToAgent() {
+        // Closed a terminal at index 3; only the fixed tabs remain.
+        XCTAssertEqual(tabAfterClosing(remaining: [.info, .agent, .changes], closedIndex: 3), .agent)
+    }
+
+    func testClosingFirstOfTwoCustomTabsSelectsTheOther() throws {
+        let terminalB = try WorkspaceTab.terminal(XCTUnwrap(UUID(uuidString: "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB")))
+        // Closed a terminal at index 3, terminalB moved into its place.
+        XCTAssertEqual(tabAfterClosing(remaining: [.info, .agent, .changes, terminalB], closedIndex: 3), terminalB)
+    }
+
+    func testClosingLastOfTwoCustomTabsSelectsThePreviousOne() throws {
+        let terminalA = try WorkspaceTab.terminal(XCTUnwrap(UUID(uuidString: "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA")))
+        // Closed the tab at index 4; terminalA before it remains.
+        XCTAssertEqual(tabAfterClosing(remaining: [.info, .agent, .changes, terminalA], closedIndex: 4), terminalA)
+    }
+
     func testRenderableWorkstreamIDKeepsOnlySelectedReadyWorkstream() throws {
         let selectedID = try XCTUnwrap(UUID(uuidString: "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB"))
         let previousID = try XCTUnwrap(UUID(uuidString: "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA"))

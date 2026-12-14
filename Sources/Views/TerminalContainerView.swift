@@ -125,6 +125,13 @@ func reorderedCustomTabs(_ tabs: [WorkspaceTab], dragging draggedTab: WorkspaceT
     return reordered
 }
 
+/// The tab to show after the active tab at `index` was removed from `tabs`:
+/// the custom tab now at that position (or the one before it), else the Coding Agent.
+func tabAfterClosing(remaining tabs: [WorkspaceTab], closedIndex index: Int) -> WorkspaceTab {
+    let neighbour = tabs[min(index, tabs.count - 1)]
+    return neighbour.isCloseable ? neighbour : .agent
+}
+
 /// A tab in the workspace. Info and Agent are permanent; terminals and browsers are closeable.
 enum WorkspaceTab: Hashable {
     case info
@@ -1707,10 +1714,9 @@ struct TerminalContainerView: View {
             break
         }
         stopFileTreeWatcherIfUnneeded()
-        // Switch to previous tab or agent
+        // Move to the neighbouring custom tab, or to the Coding Agent when none is left
         if activeTab == tab {
-            let newIndex = min(index, tabs.count - 1)
-            activeTab = tabs[newIndex]
+            activeTab = tabAfterClosing(remaining: tabs, closedIndex: index)
         }
         saveTabSnapshot()
     }
