@@ -335,7 +335,6 @@ struct TerminalContainerView: View {
     @AppStorage("factoryfloor.editorFileDirty") private var editorFileDirty: Bool = false
     @AppStorage("factoryfloor.changesTabActive") private var changesTabActive: Bool = false
     @AppStorage("factoryfloor.changesDirty") private var changesDirty: Bool = false
-    @AppStorage(AgentPrompts.storageKey) private var promptsJSON = ""
     @State private var isPromptListOpen = false
     @State private var promptKeyMonitor: Any?
     @State private var activeTab: WorkspaceTab = .info
@@ -1239,8 +1238,10 @@ struct TerminalContainerView: View {
 
     // MARK: - Prompt list
 
+    // Read on demand, not through @AppStorage: Settings rewrites this on every
+    // keystroke, and watching it would redraw the whole workspace each time.
     private var prompts: [AgentPrompt] {
-        AgentPrompts.usable(AgentPrompts.decode(promptsJSON))
+        AgentPrompts.usable(AgentPrompts.decode(UserDefaults.standard.string(forKey: AgentPrompts.storageKey) ?? ""))
     }
 
     /// ⌘2 or ⌘↩ while the Coding Agent already has the keyboard toggles the
