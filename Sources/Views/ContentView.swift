@@ -571,7 +571,7 @@ struct ContentView: View {
         guard attentionSound, !NSApp.isActive else { return }
         let raised = WorkstreamAgentStateTracker.newlyRaised(from: oldStates, to: newStates)
         if raised.contains(.permission) {
-            NSSound(named: "Funk")?.play()
+            NSSound(named: "Ping")?.play()
         } else if !raised.isEmpty {
             NSSound(named: "Glass")?.play()
         }
