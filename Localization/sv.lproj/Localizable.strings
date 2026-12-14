@@ -487,4 +487,5 @@
 "Could Not Delete" = "Kunde inte ta bort";
 "Could not delete \"%@\"." = "Kunde inte ta bort \"%@\".";
 "Add Prompt" = "Lägg till prompt";
-"Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Up to nine prompts." = "Tryck ⌘2 eller ⌘↩ i Coding Agent för att öppna listan, sedan en siffra för att skriva in den prompten i agenten. Retur skickar den. Upp till nio prompter.";
+"Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Up to nine prompts." = "Tryck ⌘2 eller ⌘↩ i kodningsagenten för att öppna listan, sedan en siffra för att skriva in den prompten i agenten. Retur skickar den. Upp till nio prompter.";
+"Prompt" = "Prompt";

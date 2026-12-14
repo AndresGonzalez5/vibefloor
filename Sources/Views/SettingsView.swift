@@ -287,21 +287,28 @@ struct SettingsView: View {
                         get: { AgentPrompts.decode(promptsJSON) },
                         set: { promptsJSON = AgentPrompts.encode($0) }
                     )
-                    ForEach(prompts) { $prompt in
+                    ForEach(prompts.wrappedValue) { prompt in
+                        let row = promptBinding(prompt, in: prompts)
                         HStack(alignment: .top, spacing: 8) {
                             VStack(alignment: .leading, spacing: 4) {
-                                TextField("Name", text: $prompt.name)
-                                TextEditor(text: $prompt.text)
+                                TextField("Name", text: row.name)
+                                TextEditor(text: row.text)
                                     .font(.system(.body, design: .monospaced))
                                     .frame(minHeight: 60)
+                                    .accessibilityLabel("Prompt")
                             }
                             Button {
+                                NSApp.keyWindow?.makeFirstResponder(nil)
                                 prompts.wrappedValue.removeAll { $0.id == prompt.id }
                             } label: {
-                                Image(systemName: "minus.circle")
+                                Label("Remove", systemImage: "minus.circle")
+                                    .labelStyle(.iconOnly)
                             }
                             .buttonStyle(.borderless)
                             .help("Remove")
+                        }
+                        if prompt.id != prompts.wrappedValue.last?.id {
+                            Divider()
                         }
                     }
 
@@ -388,6 +395,19 @@ struct SettingsView: View {
         } message: {
             Text("This will remove all projects and workstreams from the sidebar. No files on disk will be deleted. This cannot be undone.")
         }
+    }
+
+    /// Binds one prompt row by id, so removing a row can't shift its edits onto another.
+    private func promptBinding(_ prompt: AgentPrompt, in prompts: Binding<[AgentPrompt]>) -> Binding<AgentPrompt> {
+        Binding(
+            get: { prompts.wrappedValue.first { $0.id == prompt.id } ?? prompt },
+            set: { new in
+                var all = prompts.wrappedValue
+                guard let i = all.firstIndex(where: { $0.id == prompt.id }) else { return }
+                all[i] = new
+                prompts.wrappedValue = all
+            }
+        )
     }
 
     private func installCLI() {

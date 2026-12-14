@@ -488,3 +488,4 @@
 "Could not delete \"%@\"." = "Could not delete \"%@\".";
 "Add Prompt" = "Add Prompt";
 "Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Up to nine prompts." = "Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Up to nine prompts.";
+"Prompt" = "Prompt";

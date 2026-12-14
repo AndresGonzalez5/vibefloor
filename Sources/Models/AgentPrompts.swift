@@ -12,7 +12,7 @@ struct AgentPrompt: Codable, Equatable, Identifiable {
     /// What the list shows: the trimmed name, else the text on one line.
     var label: String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? text.replacingOccurrences(of: "\n", with: " ") : trimmed
+        return trimmed.isEmpty ? text.split(whereSeparator: \.isNewline).joined(separator: " ") : trimmed
     }
 }
 

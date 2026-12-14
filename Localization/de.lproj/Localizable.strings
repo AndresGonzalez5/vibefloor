@@ -486,4 +486,5 @@
 "Could Not Delete" = "Löschen fehlgeschlagen";
 "Could not delete \"%@\"." = "Konnte \"%@\" nicht löschen.";
 "Add Prompt" = "Prompt hinzufügen";
-"Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Up to nine prompts." = "Drücke ⌘2 oder ⌘↩ im Coding Agent, um diese Liste zu öffnen, dann eine Zahl, um den Prompt in den Agenten zu tippen. Return sendet ihn. Bis zu neun Prompts.";
+"Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Up to nine prompts." = "Drücke ⌘2 oder ⌘↩ im Coding-Agent, um diese Liste zu öffnen, dann eine Zahl, um den Prompt in den Agenten zu tippen. Return sendet ihn. Bis zu neun Prompts.";
+"Prompt" = "Prompt";

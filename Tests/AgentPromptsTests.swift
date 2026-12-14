@@ -40,6 +40,12 @@ final class AgentPromptsTests: XCTestCase {
     func testLabelFallsBackToTextWhenNameIsBlank() {
         XCTAssertEqual(AgentPrompt(id: UUID(), name: "  fix  ", text: "a\nb").label, "fix")
         XCTAssertEqual(AgentPrompt(id: UUID(), name: "   ", text: "a\nb").label, "a b")
+        XCTAssertEqual(AgentPrompt(id: UUID(), name: "", text: "\n\na\r\nb").label, "a b")
+    }
+
+    func testDecodesStoredFormat() {
+        let json = #"[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"n","text":"t"}]"#
+        XCTAssertEqual(AgentPrompts.decode(json), [AgentPrompt(id: UUID(uuidString: "6F9619FF-8B86-D011-B42D-00C04FC964FF")!, name: "n", text: "t")])
     }
 
     func testDefaultsAreSevenNamedPrompts() {
