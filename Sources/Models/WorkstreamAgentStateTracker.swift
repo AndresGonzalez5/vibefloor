@@ -1,6 +1,7 @@
 // ABOUTME: Per-workstream Claude agent roster derived from lifecycle hook events.
 // ABOUTME: Tracks main + subagent runs (activity, stalls) and background tasks for the sidebar UI.
 
+import AppKit
 import Foundation
 import os
 
@@ -74,8 +75,8 @@ final class WorkstreamAgentStateTracker: ObservableObject {
         /// question tool). Waiting runs never sweep to stalled, and any live
         /// waiter suppresses the row-level stall promotion.
         var isWaitingForUser: Bool = false
-        /// True while the run compacts its context. Compaction is silent for
-        /// ~60s, past the stall threshold, so it gets the in-flight cutoff.
+        /// True while the run compacts its context. Compaction is silent
+        /// like a running tool, so it gets the in-flight cutoff.
         var isCompacting: Bool = false
         /// Var: a new user prompt restarts the main run's elapsed clock.
         var startedAt: Date
@@ -114,12 +115,14 @@ final class WorkstreamAgentStateTracker: ObservableObject {
         }
     }
 
-    static let stallThreshold: TimeInterval = 45
+    /// Silence after which a working run with no tool in flight is stalled.
+    static let stallThreshold: TimeInterval = 300
     /// Silence after which a non-waiting subagent is presumed gone (its stop
     /// hook was lost) and swept out of the roster.
     static let reapThreshold: TimeInterval = 120
-    /// A run mid-tool is silent until the tool returns (builds and tests
-    /// routinely exceed 2 min; Claude's Bash tool allows up to 10).
+    /// A run mid-tool or compacting is silent until it returns (builds and
+    /// tests routinely exceed 2 min; Claude's Bash tool allows up to 10), so
+    /// it is reaped or stalled only after this.
     static let reapThresholdInFlight: TimeInterval = 600
     private static let sweepInterval: TimeInterval = 15
     private static let contextReadInterval: TimeInterval = 5
@@ -150,13 +153,33 @@ final class WorkstreamAgentStateTracker: ObservableObject {
     /// Set by `ContentView` whenever the project list changes.
     var workstreamLookup: ((String) -> UUID?)?
 
-    /// Currently selected workstream — `Stop` while selected goes straight to
-    /// `.idle` because the user is already looking at it.
-    var currentSelection: UUID?
+    /// Currently selected workstream. A turn that ends while it is selected
+    /// and the app is in front goes straight to `.idle`; otherwise it stays
+    /// Done until the row has been on screen for `seenDelay`.
+    var currentSelection: UUID? {
+        didSet { scheduleSeen() }
+    }
+
+    /// Whether the app is frontmost. Injectable so tests don't depend on the host app.
+    var isAppActive: @MainActor () -> Bool = { NSApp.isActive }
+    /// How long a Done row must stay selected, with the app in front, to count as seen.
+    var seenDelay: TimeInterval = 3
 
     private var sweepTimer: Timer?
+    private var seenTimer: Timer?
 
-    private init() {}
+    private init() {
+        // Coming back to the app restarts the seen clock for the selected row.
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.scheduleSeen()
+            }
+        }
+    }
 
     // MARK: - Public API
 
@@ -184,6 +207,36 @@ final class WorkstreamAgentStateTracker: ObservableObject {
     func markSeen(workstreamID: UUID) {
         if case .needsAttention(.justFinished) = states[workstreamID] {
             states[workstreamID] = .idle
+        }
+    }
+
+    /// Starts the seen clock for the selected workstream: after `seenDelay`
+    /// with the same selection and the app still in front, its Done clears.
+    private func scheduleSeen() {
+        seenTimer?.invalidate()
+        seenTimer = nil
+        guard let wsID = currentSelection, isAppActive() else { return }
+        let timer = Timer(timeInterval: seenDelay, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.currentSelection == wsID, self.isAppActive() else { return }
+                self.markSeen(workstreamID: wsID)
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        seenTimer = timer
+    }
+
+    /// Workstreams that are Done or waiting for approval (the Dock badge).
+    var attentionCount: Int {
+        states.values.filter { if case .needsAttention = $0 { true } else { false } }.count
+    }
+
+    /// Reasons for workstreams that newly need attention between two state
+    /// snapshots. A state that didn't change (a repeated prompt) doesn't count.
+    static func newlyRaised(from old: [UUID: AgentRunState], to new: [UUID: AgentRunState]) -> [NeedsReason] {
+        new.compactMap { id, state in
+            guard case let .needsAttention(reason) = state, old[id] != state else { return nil }
+            return reason
         }
     }
 
@@ -236,6 +289,8 @@ final class WorkstreamAgentStateTracker: ObservableObject {
         backgroundTasks.removeAll()
         transcriptScanOffsets.removeAll()
         workstreamLookup = nil
+        isAppActive = { NSApp.isActive }
+        seenDelay = 3
         currentSelection = nil
     }
 
@@ -579,11 +634,6 @@ final class WorkstreamAgentStateTracker: ObservableObject {
                    limit > 0 {
                     contextUsage[wsID] = ContextUsage(usedTokens: used, limitTokens: limit)
                 }
-                // Children already stalled at the end of the turn lost their
-                // stop hook; drop them with the turn instead of holding it open.
-                // One blocked on the user still needs them, and one mid-tool
-                // (a background build) is just quiet — both stay for the reaper.
-                list.removeAll { !$0.isMain && $0.state == .stalled && !$0.isWaitingForUser && $0.activity == nil }
                 // ponytail: main idle removes only main while children live;
                 // children leave via their own idle. Full clear only when alone.
                 if list.contains(where: { !$0.isMain }) {
@@ -639,6 +689,11 @@ final class WorkstreamAgentStateTracker: ObservableObject {
         contextUsage[wsID] = ContextUsage(usedTokens: parsed.usedTokens, limitTokens: parsed.limitTokens)
     }
 
+    /// A finished turn is Idle only if the user is looking at it right now.
+    private func finishedState(for wsID: UUID) -> AgentRunState {
+        currentSelection == wsID && isAppActive() ? .idle : .needsAttention(.justFinished)
+    }
+
     private func updateMainState(wsID: UUID, event: AgentEvent) {
         switch event.type {
         case .agentWaiting, .agentSessionSwitched:
@@ -662,11 +717,7 @@ final class WorkstreamAgentStateTracker: ObservableObject {
                 states[wsID] = .working
                 return
             }
-            if currentSelection == wsID {
-                states[wsID] = .idle
-            } else {
-                states[wsID] = .needsAttention(.justFinished)
-            }
+            states[wsID] = finishedState(for: wsID)
 
         case .agentStatus:
             if event.status == "permissionRequired" {
@@ -849,7 +900,8 @@ final class WorkstreamAgentStateTracker: ObservableObject {
         sweepTimer = timer
     }
 
-    /// Marks runs stalled when they haven't emitted an event since `now - stallThreshold`.
+    /// Marks runs stalled when they haven't emitted an event since `now - stallThreshold`
+    /// (`reapThresholdInFlight` while a tool is in flight or compacting).
     /// Internal (not private) so tests can sweep with backdated timestamps.
     func sweepForStalls(now: Date = Date()) {
         let cutoff = now.addingTimeInterval(-Self.stallThreshold)
@@ -874,7 +926,8 @@ final class WorkstreamAgentStateTracker: ObservableObject {
             // on the user isn't stalling, even if row state hasn't caught up.
             let anyWaiting = updated.contains(where: { $0.isWaitingForUser })
             for idx in updated.indices {
-                let stallCutoff = updated[idx].isCompacting ? reapInFlightCutoff : cutoff
+                let inFlight = updated[idx].isCompacting || updated[idx].activity != nil
+                let stallCutoff = inFlight ? reapInFlightCutoff : cutoff
                 guard updated[idx].state == .working, updated[idx].lastEventAt < stallCutoff else { continue }
                 if updated[idx].isWaitingForUser { continue }
                 if anyWaiting { continue }
@@ -887,7 +940,7 @@ final class WorkstreamAgentStateTracker: ObservableObject {
                 rosters.removeValue(forKey: wsID)
                 // Nothing left to work: settle the row like a main Stop would.
                 if rowState == .working || rowState == .stalled {
-                    states[wsID] = currentSelection == wsID ? .idle : .needsAttention(.justFinished)
+                    states[wsID] = finishedState(for: wsID)
                 }
                 continue
             }

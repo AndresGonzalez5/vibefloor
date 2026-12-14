@@ -183,6 +183,8 @@
 "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams." = "Aktiviert experimentelle Multi-Agent-Koordination. Agenten können Teammitglieder erstellen, Aufgaben delegieren und workstream-übergreifend zusammenarbeiten.";
 "Auto-rename branch" = "Branch automatisch umbenennen";
 "On the first request, the agent renames the branch to match the task and writes a short description visible in the sidebar." = "Bei der ersten Anfrage benennt der Agent den Branch passend zur Aufgabe um und schreibt eine kurze Beschreibung, die in der Seitenleiste sichtbar ist.";
+"Sound when an agent needs you" = "Ton, wenn ein Agent dich braucht";
+"Plays a sound when an agent finishes or asks for approval while the app is in the background." = "Spielt einen Ton ab, wenn ein Agent fertig ist oder um Freigabe bittet, während die App im Hintergrund ist.";
 "External Browser" = "Externer Browser";
 
 /* Settings - Advanced */
