@@ -398,6 +398,23 @@ final class WorkspaceTabStateTests: XCTestCase {
         XCTAssertEqual(reordered, [.info, .agent, terminalC, terminalA, browserB])
     }
 
+    func testClosingOnlyCustomTabReturnsToAgent() {
+        // Closed a terminal at index 3; only the fixed tabs remain.
+        XCTAssertEqual(tabAfterClosing(remaining: [.info, .agent, .changes], closedIndex: 3), .agent)
+    }
+
+    func testClosingFirstOfTwoCustomTabsSelectsTheOther() throws {
+        let terminalB = try WorkspaceTab.terminal(XCTUnwrap(UUID(uuidString: "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB")))
+        // Closed a terminal at index 3, terminalB moved into its place.
+        XCTAssertEqual(tabAfterClosing(remaining: [.info, .agent, .changes, terminalB], closedIndex: 3), terminalB)
+    }
+
+    func testClosingLastOfTwoCustomTabsSelectsThePreviousOne() throws {
+        let terminalA = try WorkspaceTab.terminal(XCTUnwrap(UUID(uuidString: "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA")))
+        // Closed the tab at index 4; terminalA before it remains.
+        XCTAssertEqual(tabAfterClosing(remaining: [.info, .agent, .changes, terminalA], closedIndex: 4), terminalA)
+    }
+
     func testRenderableWorkstreamIDKeepsOnlySelectedReadyWorkstream() throws {
         let selectedID = try XCTUnwrap(UUID(uuidString: "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB"))
         let previousID = try XCTUnwrap(UUID(uuidString: "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA"))
@@ -519,5 +536,43 @@ final class SidebarExpansionTests: XCTestCase {
         )
 
         XCTAssertEqual(expanded, [])
+    }
+
+    private func spaceSwitchFixture() throws -> (space: UUID, old: Workstream, recent: Workstream, elsewhere: Workstream, projects: [Project]) {
+        let space = try XCTUnwrap(UUID(uuidString: "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA"))
+        let otherSpace = try XCTUnwrap(UUID(uuidString: "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB"))
+        let old = Workstream(name: "old", lastAccessedAt: Date(timeIntervalSince1970: 10))
+        let recent = Workstream(name: "recent", lastAccessedAt: Date(timeIntervalSince1970: 30))
+        let elsewhere = Workstream(name: "elsewhere", lastAccessedAt: Date(timeIntervalSince1970: 50))
+        let projects = [
+            Project(name: "a", directory: "/a", workstreams: [old], lastAccessedAt: Date(timeIntervalSince1970: 10), spaceID: space),
+            Project(name: "b", directory: "/b", workstreams: [recent], lastAccessedAt: Date(timeIntervalSince1970: 20), spaceID: space),
+            Project(name: "c", directory: "/c", workstreams: [elsewhere], spaceID: otherSpace),
+        ]
+        return (space, old, recent, elsewhere, projects)
+    }
+
+    func testSpaceSwitchReopensRememberedWorkstream() throws {
+        let f = try spaceSwitchFixture()
+
+        let selection = selectionAfterSpaceSwitch(to: f.space, projects: f.projects, rememberedWorkstreamID: f.old.id)
+
+        XCTAssertEqual(selection, .workstream(f.old.id))
+    }
+
+    /// Never another workstream: opening one would start its Coding Agent.
+    func testSpaceSwitchFallsBackToMostRecentProjectWhenNothingRemembered() throws {
+        let f = try spaceSwitchFixture()
+        let newest = f.projects[1].id
+
+        XCTAssertEqual(selectionAfterSpaceSwitch(to: f.space, projects: f.projects, rememberedWorkstreamID: UUID()), .project(newest))
+        XCTAssertEqual(selectionAfterSpaceSwitch(to: f.space, projects: f.projects, rememberedWorkstreamID: f.elsewhere.id), .project(newest))
+        XCTAssertEqual(selectionAfterSpaceSwitch(to: f.space, projects: f.projects, rememberedWorkstreamID: nil), .project(newest))
+    }
+
+    func testSpaceSwitchToEmptySpaceSelectsNothing() throws {
+        let f = try spaceSwitchFixture()
+
+        XCTAssertNil(selectionAfterSpaceSwitch(to: UUID(), projects: f.projects, rememberedWorkstreamID: f.old.id))
     }
 }

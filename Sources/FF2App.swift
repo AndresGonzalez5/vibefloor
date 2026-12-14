@@ -36,6 +36,15 @@ extension Notification.Name {
     static let archiveWorkstream = Notification.Name("factoryfloor.archiveWorkstream")
 }
 
+/// True when `view` sits in the first (sidebar) column of its nearest split view.
+@MainActor
+func isInSidebarColumn(_ view: NSView) -> Bool {
+    guard let split = sequence(first: view, next: \.superview).dropFirst().first(where: { $0 is NSSplitView }) as? NSSplitView,
+          let sidebar = split.arrangedSubviews.first
+    else { return false }
+    return view.isDescendant(of: sidebar)
+}
+
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     enum NotificationAuthorizationLogLevel {
@@ -67,6 +76,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 return nil
             }
             return event
+        }
+
+        // The sidebar never keeps the keyboard. A click on the sidebar that
+        // changes nothing leaves its list as first responder, and the list's
+        // type-select would turn the next letter into a workstream switch. So
+        // while a terminal is on screen, a key without ⌘ typed into the sidebar
+        // list goes to the terminal, which keeps the keyboard. Trade-off: arrows
+        // and letters no longer navigate the list then; ⌘ shortcuts still do.
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard !event.modifierFlags.contains(.command),
+                  let window = event.window,
+                  let list = window.firstResponder as? NSTableView,
+                  isInSidebarColumn(list),
+                  let terminal = TerminalView.onScreen(in: window),
+                  window.makeFirstResponder(terminal)
+            else { return event }
+            terminal.keyDown(with: event)
+            return nil
         }
     }
 

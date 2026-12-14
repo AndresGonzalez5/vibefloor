@@ -401,6 +401,9 @@
 "Fast-forward this branch with the latest changes from origin" = "Avança aquesta branca amb els últims canvis de l'origen";
 "Pull failed" = "L'actualització ha fallat";
 "Pulling…" = "Actualitzant…";
+"Up to date" = "Al dia";
+"1 new commit" = "1 commit nou";
+"%lld new commits" = "%lld commits nous";
 
 /* Script approval */
 "Teardown" = "Desmuntatge";

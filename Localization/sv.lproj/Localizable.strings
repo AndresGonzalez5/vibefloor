@@ -401,6 +401,9 @@
 "Fast-forward this branch with the latest changes from origin" = "Snabbspola denna gren med de senaste ändringarna från origin";
 "Pull failed" = "Hämtning misslyckades";
 "Pulling…" = "Hämtar…";
+"Up to date" = "Uppdaterad";
+"1 new commit" = "1 ny commit";
+"%lld new commits" = "%lld nya commits";
 
 /* Script approval */
 "Teardown" = "Nedstängning";

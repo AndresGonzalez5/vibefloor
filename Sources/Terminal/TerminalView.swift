@@ -20,8 +20,18 @@ final class TerminalView: NSView {
         surfaceRegistry[surface]
     }
 
+    /// The terminal on screen in `window` that takes the keyboard (the Coding
+    /// Agent or a terminal tab, not the Info tab's run-script output). Only the
+    /// active tab's terminal is attached to the window, so there is at most one.
+    static func onScreen(in window: NSWindow) -> TerminalView? {
+        surfaceRegistry.values.first { $0.takesKeyboard && $0.window === window && !$0.isHiddenOrHasHiddenAncestor }
+    }
+
     private(set) nonisolated(unsafe) var surface: ghostty_surface_t?
     nonisolated(unsafe) var workstreamID: UUID?
+    /// Mirrors the hosting view's `isFocused`; false for output-only terminals
+    /// such as the run script on the Info tab.
+    var takesKeyboard = false
     /// Last logical (point) size reported to the surface. Stored so
     /// `viewDidChangeBackingProperties` can re-report the correct framebuffer
     /// size after a scale factor change.

@@ -108,9 +108,11 @@ final class AppEnvironment: ObservableObject {
         repoInfoCache[directory]
     }
 
-    func refreshRepoInfo(for directory: String) {
+    /// `force` skips the 5 s throttle, for callers that just changed the repo
+    /// (pull, discard) and must not lose their refresh to a background one.
+    func refreshRepoInfo(for directory: String, force: Bool = false) {
         // Skip if refreshed within the last 5 seconds
-        if let lastRefresh = repoInfoTimestamps[directory],
+        if !force, let lastRefresh = repoInfoTimestamps[directory],
            Date().timeIntervalSince(lastRefresh) < 5
         {
             return
