@@ -28,6 +28,7 @@ struct SettingsView: View {
     @AppStorage("factoryfloor.detailedLogging") private var detailedLogging: Bool = false
     @AppStorage("factoryfloor.quickActionDebug") private var quickActionDebug: Bool = false
     @AppStorage("factoryfloor.bleedingEdge") private var bleedingEdge: Bool = false
+    @AppStorage(AgentPrompts.storageKey) private var promptsText = AgentPrompts.defaultText
     @AppStorage("factoryfloor.baseDirectory") private var baseDirectory: String = NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true).first ?? ""
 
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
@@ -274,6 +275,19 @@ struct SettingsView: View {
                         }
                         .tag(app.bundleID)
                     }
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Prompts")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundStyle(.secondary)
+                    TextEditor(text: $promptsText)
+                        .font(.system(.body, design: .monospaced))
+                        .frame(minHeight: 120)
+                    Text("Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Separate prompts with a blank line; the first nine are used.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
 

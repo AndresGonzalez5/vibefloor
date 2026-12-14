@@ -131,6 +131,7 @@ Every workstream terminal has access to:
 | `Cmd+3-9` | Switch tab |
 | `Cmd+Shift+[` / `]` | Cycle tabs |
 | `Cmd+Return` | Focus Coding Agent |
+| `Cmd+2` / `Cmd+Return` again on the Coding Agent | Your prompts |
 | `Cmd+T` | New Terminal |
 | `Cmd+B` | New Browser (starts the dev server) |
 | `Cmd+O` | New Editor |

@@ -99,6 +99,7 @@ struct HelpView: View {
                         ShortcutRow(keys: "[", shift: true, description: "Previous tab")
                         ShortcutRow(keys: "]", shift: true, description: "Next tab")
                         ShortcutRow(keys: "Return", description: "Focus Coding Agent")
+                        ShortcutRow(keys: "2 / Return", description: "Prompts (again on the Coding Agent)")
                         ShortcutRow(keys: "T", description: "New Terminal")
                         ShortcutRow(keys: "B", description: "New Browser (starts dev server)")
                         ShortcutRow(keys: "O", description: "New Editor")

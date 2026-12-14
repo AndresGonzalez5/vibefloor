@@ -335,6 +335,9 @@ struct TerminalContainerView: View {
     @AppStorage("factoryfloor.editorFileDirty") private var editorFileDirty: Bool = false
     @AppStorage("factoryfloor.changesTabActive") private var changesTabActive: Bool = false
     @AppStorage("factoryfloor.changesDirty") private var changesDirty: Bool = false
+    @AppStorage(AgentPrompts.storageKey) private var promptsText = AgentPrompts.defaultText
+    @State private var isPromptListOpen = false
+    @State private var promptKeyMonitor: Any?
     @State private var activeTab: WorkspaceTab = .info
     @State private var tabs: [WorkspaceTab] = [.info, .agent]
     @State private var terminalCount = 0
@@ -898,6 +901,15 @@ struct TerminalContainerView: View {
                     isFocused: true,
                     environmentVars: envVars
                 )
+                .overlay(alignment: .bottomLeading) {
+                    if isPromptListOpen {
+                        // The bottom padding keeps the list above Claude Code's
+                        // prompt box; it is a guess, tune it in the app.
+                        PromptListView(prompts: AgentPrompts.parse(promptsText), onSelect: typePrompt)
+                            .padding(.leading, 16)
+                            .padding(.bottom, 120)
+                    }
+                }
             } else {
                 terminalLoadingView(message: "Preparing Coding Agent...")
             }
@@ -979,8 +991,10 @@ struct TerminalContainerView: View {
                 guard isActive else { return }
                 activeTab = .info
             }
-            .onReceive(NotificationCenter.default.publisher(for: .focusAgent)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .focusAgent)) { notification in
                 guard isActive else { return }
+                let fromKey = notification.userInfo?[AgentPrompts.fromKeyUserInfoKey] as? Bool == true
+                if fromKey, togglePromptListIfAgentHasKeyboard() { return }
                 activeTab = .agent
             }
             .onReceive(NotificationCenter.default.publisher(for: .rerunScript)) { _ in
@@ -1049,6 +1063,7 @@ struct TerminalContainerView: View {
             if isActive {
                 clearMenuFlags()
             }
+            closePromptList()
             // ContentView keys this view by workstream, so disappearing is
             // teardown: release objects whose callbacks capture this view.
             // Nil the bridges so a reappearance rebuilds them in startWorkspace.
@@ -1063,6 +1078,7 @@ struct TerminalContainerView: View {
             surfaceCache.saveTabSnapshot(for: workstreamID, snapshot: currentTabSnapshot())
         }
         .onChange(of: activeTab) { oldTab, _ in
+            closePromptList()
             if case let .browser(id) = oldTab {
                 browserLastDefaultURLs[id] = browserDefaultURL
             }
@@ -1121,6 +1137,7 @@ struct TerminalContainerView: View {
                 guard let n = notification.object as? Int, n >= 1 else { return }
                 // Cmd+1-9 maps to all tabs in display order
                 guard n <= tabs.count else { return }
+                if tabs[n - 1] == .agent, togglePromptListIfAgentHasKeyboard() { return }
                 activeTab = tabs[n - 1]
             }
             .onReceive(NotificationCenter.default.publisher(for: .nextTab)) { _ in
@@ -1218,6 +1235,62 @@ struct TerminalContainerView: View {
                     surfaceCache.saveTabSnapshot(for: workstreamID, snapshot: currentTabSnapshot())
                 }
             }
+    }
+
+    // MARK: - Prompt list
+
+    /// ⌘2 or ⌘↩ while the Coding Agent already has the keyboard toggles the
+    /// prompt list. Returns false when the key should keep its usual meaning.
+    private func togglePromptListIfAgentHasKeyboard() -> Bool {
+        guard activeTab == .agent,
+              NSApp.keyWindow?.firstResponder is TerminalView,
+              surfaceCache.hasSurface(for: claudeID),
+              !AgentPrompts.parse(promptsText).isEmpty
+        else { return false }
+        if isPromptListOpen { closePromptList() } else { openPromptList() }
+        return true
+    }
+
+    private func openPromptList() {
+        isPromptListOpen = true
+        guard promptKeyMonitor == nil else { return }
+        // Removed in closePromptList, which onDisappear also calls: the
+        // closure captures this view and would leak it otherwise.
+        promptKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard self.isPromptListOpen, event.window?.firstResponder is TerminalView else { return event }
+            let prompts = AgentPrompts.parse(self.promptsText)
+            switch AgentPrompts.keyAction(characters: event.charactersIgnoringModifiers, modifiers: event.modifierFlags, promptCount: prompts.count) {
+            case let .type(index):
+                self.typePrompt(prompts[index])
+                return nil
+            case .close:
+                self.closePromptList()
+                return nil
+            case .closeAndPassThrough:
+                self.closePromptList()
+                return event
+            case .passThrough:
+                return event
+            }
+        }
+    }
+
+    private func closePromptList() {
+        isPromptListOpen = false
+        if let monitor = promptKeyMonitor {
+            NSEvent.removeMonitor(monitor)
+            promptKeyMonitor = nil
+        }
+    }
+
+    /// Types the prompt without pressing Return: the user's own Return sends it.
+    private func typePrompt(_ prompt: String) {
+        closePromptList()
+        surfaceCache.sendText(to: claudeID, text: prompt)
+        // A click on a row may have taken the keyboard; give it back so Return sends.
+        if let window = NSApp.keyWindow, let terminal = TerminalView.onScreen(in: window) {
+            window.makeFirstResponder(terminal)
+        }
     }
 
     // MARK: - Tab management
@@ -1971,6 +2044,46 @@ struct TerminalContainerView: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - Prompt list view
+
+/// The user's prompts, numbered, drawn over the lower part of the Coding Agent.
+private struct PromptListView: View {
+    let prompts: [String]
+    let onSelect: (String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(Array(prompts.enumerated()), id: \.offset) { index, prompt in
+                Button { onSelect(prompt) } label: {
+                    HStack(spacing: 8) {
+                        Text(verbatim: "\(index + 1)")
+                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .frame(width: 18, height: 18)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Color.primary.opacity(0.1)))
+                        // One line, truncated in the middle: the end of a prompt
+                        // is what tells the Triage variants apart.
+                        Text(verbatim: prompt.replacingOccurrences(of: "\n", with: " "))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            Text("1–9 types it · ↩ sends · esc closes")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.top, 4)
+        }
+        .padding(10)
+        .frame(maxWidth: 420, alignment: .leading)
+        .background(Color(nsColor: .windowBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.15)))
+        .shadow(radius: 8)
     }
 }
 

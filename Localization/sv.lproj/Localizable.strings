@@ -222,6 +222,7 @@
 "Back to project" = "Tillbaka till projekt";
 "Next Waiting Workstream" = "Nästa väntande arbetsflöde";
 "Next workstream waiting for you" = "Nästa arbetsflöde som väntar på dig";
+"Prompts (again on the Coding Agent)" = "Prompter (igen i kodningsagenten)";
 "Switch tab" = "Byt flik";
 "Previous tab" = "Föregående flik";
 "Next tab" = "Nästa flik";
@@ -455,6 +456,9 @@
 "OpenCode" = "OpenCode";
 "Default coding agent" = "Standardkodningsagent";
 "Used when creating new workstreams. Each workstream can override this choice." = "Används när nya arbetsflöden skapas. Varje arbetsflöde kan åsidosätta detta val.";
+"Prompts" = "Prompter";
+"Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Separate prompts with a blank line; the first nine are used." = "Tryck ⌘2 eller ⌘↩ i kodningsagenten för att öppna listan och sedan en siffra för att skriva in prompten i agenten. Retur skickar den. Separera prompter med en tom rad; de nio första används.";
+"1–9 types it · ↩ sends · esc closes" = "1–9 skriver in den · ↩ skickar · esc stänger";
 "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams. Only applies to %@." = "Aktiverar experimentell samordning mellan flera agenter. Agenter kan skapa lagkamrater, delegera uppgifter och samarbeta över arbetsflöden. Gäller endast %@.";
 "%@ not found" = "%@ hittades inte";
 "Install %@ to use the Coding Agent." = "Installera %@ för att använda kodningsagenten.";

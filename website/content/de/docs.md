@@ -164,6 +164,7 @@ Factory Floor ist tastaturorientiert. Hier ist alles.
 | ⌘Shift+[ | Vorheriger Tab |
 | ⌘Shift+] | Nächster Tab |
 | ⌘Return | Coding-Agent fokussieren |
+| ⌘2 / ⌘Return erneut im Coding Agent | Deine Prompts |
 | ⌘T | Neues Terminal |
 | ⌘B | Neuer Browser (startet Entwicklungs-Server) |
 | ⌘P | Datei suchen (Editor) |

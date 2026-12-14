@@ -149,6 +149,8 @@ other = "Settings"
 other = "Back to project"
 [sc_tabs]
 other = "Switch tab"
+[sc_prompts]
+other = "Your prompts (again on the Coding Agent)"
 [sc_cycle]
 other = "Cycle tabs"
 [sc_archive]

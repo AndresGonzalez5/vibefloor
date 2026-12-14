@@ -164,6 +164,7 @@ Factory Floor prioritza el teclat. Aquí tens tot.
 | ⌘Shift+[ | Tab anterior |
 | ⌘Shift+] | Tab següent |
 | ⌘Return | Focus Coding Agent |
+| ⌘2 / ⌘Return de nou al Coding Agent | Les teves indicacions |
 | ⌘T | Nou Terminal |
 | ⌘B | Nou navegador (inicia el servidor de desenvolupament) |
 | ⌘P | Cerca un fitxer (Editor) |

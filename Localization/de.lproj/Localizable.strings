@@ -221,6 +221,7 @@
 "Back to project" = "Zurück zum Projekt";
 "Next Waiting Workstream" = "Nächster wartender Workstream";
 "Next workstream waiting for you" = "Nächster Workstream, der auf dich wartet";
+"Prompts (again on the Coding Agent)" = "Prompts (erneut im Coding-Agent)";
 "Switch tab" = "Tab wechseln";
 "Previous tab" = "Vorheriger Tab";
 "Next tab" = "Nächster Tab";
@@ -454,6 +455,9 @@
 "OpenCode" = "OpenCode";
 "Default coding agent" = "Standard-Coding-Agent";
 "Used when creating new workstreams. Each workstream can override this choice." = "Wird beim Erstellen neuer Workstreams verwendet. Jeder Workstream kann diese Auswahl überschreiben.";
+"Prompts" = "Prompts";
+"Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Separate prompts with a blank line; the first nine are used." = "Drücke ⌘2 oder ⌘↩ im Coding-Agent, um diese Liste zu öffnen, und dann eine Zahl, um diesen Prompt in den Agenten zu tippen. Return sendet ihn. Trenne Prompts durch eine Leerzeile; die ersten neun werden verwendet.";
+"1–9 types it · ↩ sends · esc closes" = "1–9 tippt ihn ein · ↩ sendet · Esc schließt";
 "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams. Only applies to %@." = "Aktiviert die experimentelle Multi-Agent-Koordination. Agenten können Teammitglieder erzeugen, Aufgaben delegieren und über Workstreams hinweg zusammenarbeiten. Gilt nur für %@.";
 "%@ not found" = "%@ nicht gefunden";
 "Install %@ to use the Coding Agent." = "Installiere %@, um den Coding Agent zu verwenden.";
