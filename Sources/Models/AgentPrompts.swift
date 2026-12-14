@@ -1,46 +1,57 @@
 // ABOUTME: The user's saved prompts for the Coding Agent, typed in from a numbered list.
-// ABOUTME: Parses the prompts text and maps key presses while the list is open.
+// ABOUTME: Named prompts stored as JSON; also maps key presses while the list is open.
 
 import AppKit
 
+/// One saved prompt. `name` is optional; the list shows it instead of the text when set.
+struct AgentPrompt: Codable, Equatable, Identifiable {
+    var id: UUID
+    var name: String
+    var text: String
+
+    /// What the list shows: the trimmed name, else the text on one line.
+    var label: String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? text.replacingOccurrences(of: "\n", with: " ") : trimmed
+    }
+}
+
 enum AgentPrompts {
-    static let storageKey = "factoryfloor.prompts"
+    static let storageKey = "factoryfloor.agentPrompts"
+    static let maxCount = 9
     /// userInfo key on `.focusAgent` marking a press of ⌘↩ (only that may toggle the list).
     static let fromKeyUserInfoKey = "fromKey"
 
-    static let defaultText = """
-    **Triage**: decide which findings are real and worth fixing (superpowers:receiving-code-review — verify, don't blindly comply).
-    then tell me which you would fix
+    // A stored `let` so the default ids stay the same for the whole process.
+    static let defaults: [AgentPrompt] = {
+        let triage = "**Triage**: decide which findings are real and worth fixing (superpowers:receiving-code-review — verify, don't blindly comply).\n"
+        return [
+            ("triage → tell me", triage + "then tell me which you would fix"),
+            ("triage → fix", triage + "then fix them"),
+            ("triage → comments (es)", triage + "Then, tell me what inline comments you would make, in conventional comment way, in spanish"),
+            ("edge cases?", "do you see any edge cases or things we might have missed with our QA before we make it ready for prod?"),
+            ("commit and push", "commit and push"),
+            ("mark ready", "mark the PR ready for review"),
+            ("monitor deploy", "ok, we merged the prod PR to main, can you monitor it once it deploys?"),
+        ].map { AgentPrompt(id: UUID(), name: $0.0, text: $0.1) }
+    }()
 
-    **Triage**: decide which findings are real and worth fixing (superpowers:receiving-code-review — verify, don't blindly comply).
-    then fix them
+    /// Empty or unreadable storage gives the defaults; anything else comes back as stored.
+    static func decode(_ json: String) -> [AgentPrompt] {
+        guard let data = json.data(using: .utf8),
+              let prompts = try? JSONDecoder().decode([AgentPrompt].self, from: data)
+        else { return defaults }
+        return prompts
+    }
 
-    **Triage**: decide which findings are real and worth fixing (superpowers:receiving-code-review — verify, don't blindly comply).
-    Then, tell me what inline comments you would make, in conventional comment way, in spanish
+    static func encode(_ prompts: [AgentPrompt]) -> String {
+        guard let data = try? JSONEncoder().encode(prompts) else { return "[]" }
+        return String(decoding: data, as: UTF8.self)
+    }
 
-    do you see any edge cases or things we might have missed with our QA before we make it ready for prod?
-
-    commit and push
-
-    mark the PR ready for review
-
-    ok, we merged the prod PR to main, can you monitor it once it deploys?
-    """
-
-    /// Prompts are separated by one or more blank lines. Inner line breaks are kept.
-    static func parse(_ text: String) -> [String] {
-        var prompts: [String] = []
-        var lines: [String] = []
-        func flush() {
-            let prompt = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-            if !prompt.isEmpty { prompts.append(prompt) }
-            lines = []
-        }
-        text.enumerateLines { line, _ in
-            if line.trimmingCharacters(in: .whitespaces).isEmpty { flush() } else { lines.append(line) }
-        }
-        flush()
-        return Array(prompts.prefix(9))
+    /// The prompts the list and number keys use: non-blank text, first `maxCount`.
+    static func usable(_ prompts: [AgentPrompt]) -> [AgentPrompt] {
+        Array(prompts.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.prefix(maxCount))
     }
 
     enum KeyAction: Equatable {

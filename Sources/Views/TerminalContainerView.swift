@@ -335,7 +335,7 @@ struct TerminalContainerView: View {
     @AppStorage("factoryfloor.editorFileDirty") private var editorFileDirty: Bool = false
     @AppStorage("factoryfloor.changesTabActive") private var changesTabActive: Bool = false
     @AppStorage("factoryfloor.changesDirty") private var changesDirty: Bool = false
-    @AppStorage(AgentPrompts.storageKey) private var promptsText = AgentPrompts.defaultText
+    @AppStorage(AgentPrompts.storageKey) private var promptsJSON = ""
     @State private var isPromptListOpen = false
     @State private var promptKeyMonitor: Any?
     @State private var activeTab: WorkspaceTab = .info
@@ -905,7 +905,7 @@ struct TerminalContainerView: View {
                     if isPromptListOpen {
                         // The bottom padding keeps the list above Claude Code's
                         // prompt box; it is a guess, tune it in the app.
-                        PromptListView(prompts: AgentPrompts.parse(promptsText), onSelect: typePrompt)
+                        PromptListView(prompts: prompts, onSelect: typePrompt)
                             .padding(.leading, 16)
                             .padding(.bottom, 120)
                     }
@@ -1239,13 +1239,17 @@ struct TerminalContainerView: View {
 
     // MARK: - Prompt list
 
+    private var prompts: [AgentPrompt] {
+        AgentPrompts.usable(AgentPrompts.decode(promptsJSON))
+    }
+
     /// ⌘2 or ⌘↩ while the Coding Agent already has the keyboard toggles the
     /// prompt list. Returns false when the key should keep its usual meaning.
     private func togglePromptListIfAgentHasKeyboard() -> Bool {
         guard activeTab == .agent,
               NSApp.keyWindow?.firstResponder is TerminalView,
               surfaceCache.hasSurface(for: claudeID),
-              !AgentPrompts.parse(promptsText).isEmpty
+              !prompts.isEmpty
         else { return false }
         if isPromptListOpen { closePromptList() } else { openPromptList() }
         return true
@@ -1258,7 +1262,7 @@ struct TerminalContainerView: View {
         // closure captures this view and would leak it otherwise.
         promptKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard self.isPromptListOpen, event.window?.firstResponder is TerminalView else { return event }
-            let prompts = AgentPrompts.parse(self.promptsText)
+            let prompts = self.prompts
             switch AgentPrompts.keyAction(characters: event.charactersIgnoringModifiers, modifiers: event.modifierFlags, promptCount: prompts.count) {
             case let .type(index):
                 self.typePrompt(prompts[index])
@@ -1284,9 +1288,9 @@ struct TerminalContainerView: View {
     }
 
     /// Types the prompt without pressing Return: the user's own Return sends it.
-    private func typePrompt(_ prompt: String) {
+    private func typePrompt(_ prompt: AgentPrompt) {
         closePromptList()
-        surfaceCache.sendText(to: claudeID, text: prompt)
+        surfaceCache.sendText(to: claudeID, text: prompt.text)
         // A click on a row may have taken the keyboard; give it back so Return sends.
         if let window = NSApp.keyWindow, let terminal = TerminalView.onScreen(in: window) {
             window.makeFirstResponder(terminal)
@@ -2051,12 +2055,12 @@ struct TerminalContainerView: View {
 
 /// The user's prompts, numbered, drawn over the lower part of the Coding Agent.
 private struct PromptListView: View {
-    let prompts: [String]
-    let onSelect: (String) -> Void
+    let prompts: [AgentPrompt]
+    let onSelect: (AgentPrompt) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            ForEach(Array(prompts.enumerated()), id: \.offset) { index, prompt in
+            ForEach(Array(prompts.enumerated()), id: \.element.id) { index, prompt in
                 Button { onSelect(prompt) } label: {
                     HStack(spacing: 8) {
                         Text(verbatim: "\(index + 1)")
@@ -2065,7 +2069,7 @@ private struct PromptListView: View {
                             .background(RoundedRectangle(cornerRadius: 4).fill(Color.primary.opacity(0.1)))
                         // One line, truncated in the middle: the end of a prompt
                         // is what tells the Triage variants apart.
-                        Text(verbatim: prompt.replacingOccurrences(of: "\n", with: " "))
+                        Text(verbatim: prompt.label)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }

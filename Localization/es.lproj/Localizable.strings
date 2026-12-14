@@ -457,7 +457,6 @@
 "Default coding agent" = "Agente de codificación predeterminado";
 "Used when creating new workstreams. Each workstream can override this choice." = "Se usa al crear nuevos flujos de trabajo. Cada flujo de trabajo puede anular esta opción.";
 "Prompts" = "Indicaciones";
-"Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Separate prompts with a blank line; the first nine are used." = "Pulsa ⌘2 o ⌘↩ en el agente de código para abrir esta lista y luego un número para escribir esa indicación en el agente. ↩ la envía. Separa las indicaciones con una línea en blanco; se usan las nueve primeras.";
 "1–9 types it · ↩ sends · esc closes" = "1–9 la escribe · ↩ la envía · esc cierra";
 "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams. Only applies to %@." = "Habilita la coordinación experimental multiagente. Los agentes pueden crear compañeros de equipo, delegar tareas y colaborar entre flujos de trabajo. Solo se aplica a %@.";
 "%@ not found" = "No se encontró %@";

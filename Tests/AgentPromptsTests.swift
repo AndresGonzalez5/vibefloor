@@ -1,4 +1,4 @@
-// ABOUTME: Tests for AgentPrompts: splitting the prompts text and the keys
+// ABOUTME: Tests for AgentPrompts: named prompt storage and the keys
 // ABOUTME: handled while the Coding Agent's prompt list is open.
 
 import AppKit
@@ -6,28 +6,45 @@ import AppKit
 import XCTest
 
 final class AgentPromptsTests: XCTestCase {
-    // MARK: - Parsing
+    // MARK: - Storage
 
-    func testBlankLinesSeparatePromptsAndInnerLinesAreKept() {
-        let text = "  first\nstill first  \n\n   \n\nsecond\n \t \nthird\n\n"
-        XCTAssertEqual(AgentPrompts.parse(text), ["first\nstill first", "second", "third"])
+    func testSpecialCharactersAndBlankLinesSurviveStorage() {
+        let text = "# Heading\n\nsay \"hi\" `ls $HOME` 🚀\n\n\nlast line"
+        let prompts = [AgentPrompt(id: UUID(), name: "odd # name", text: text)]
+        XCTAssertEqual(AgentPrompts.decode(AgentPrompts.encode(prompts)), prompts)
     }
 
-    func testEmptyTextHasNoPrompts() {
-        XCTAssertEqual(AgentPrompts.parse(""), [])
-        XCTAssertEqual(AgentPrompts.parse("\n  \n\n"), [])
+    func testEmptyListStaysEmpty() {
+        XCTAssertEqual(AgentPrompts.decode(AgentPrompts.encode([])), [])
     }
 
-    func testOnlyTheFirstNineAreKept() {
-        let text = (1 ... 12).map { "p\($0)" }.joined(separator: "\n\n")
-        XCTAssertEqual(AgentPrompts.parse(text), (1 ... 9).map { "p\($0)" })
+    func testUnreadableStorageGivesDefaults() {
+        XCTAssertEqual(AgentPrompts.decode(""), AgentPrompts.defaults)
+        XCTAssertEqual(AgentPrompts.decode("not json"), AgentPrompts.defaults)
     }
 
-    func testDefaultTextParsesToSevenPrompts() {
-        let prompts = AgentPrompts.parse(AgentPrompts.defaultText)
-        XCTAssertEqual(prompts.count, 7)
-        XCTAssertTrue(prompts[0].contains("\n"))
-        XCTAssertEqual(prompts[4], "commit and push")
+    func testDefaultsKeepTheirIDsAcrossDecodes() {
+        XCTAssertEqual(AgentPrompts.decode("").map(\.id), AgentPrompts.decode("").map(\.id))
+    }
+
+    func testBlankTextIsNotUsed() {
+        let prompts = [AgentPrompt(id: UUID(), name: "x", text: " \n\t"), AgentPrompt(id: UUID(), name: "", text: "go")]
+        XCTAssertEqual(AgentPrompts.usable(prompts).map(\.text), ["go"])
+    }
+
+    func testAtMostNineAreUsed() {
+        let prompts = (1 ... 12).map { AgentPrompt(id: UUID(), name: "", text: "p\($0)") }
+        XCTAssertEqual(AgentPrompts.usable(prompts).map(\.text), (1 ... 9).map { "p\($0)" })
+    }
+
+    func testLabelFallsBackToTextWhenNameIsBlank() {
+        XCTAssertEqual(AgentPrompt(id: UUID(), name: "  fix  ", text: "a\nb").label, "fix")
+        XCTAssertEqual(AgentPrompt(id: UUID(), name: "   ", text: "a\nb").label, "a b")
+    }
+
+    func testDefaultsAreSevenNamedPrompts() {
+        XCTAssertEqual(AgentPrompts.defaults.map(\.name), ["triage → tell me", "triage → fix", "triage → comments (es)", "edge cases?", "commit and push", "mark ready", "monitor deploy"])
+        XCTAssertEqual(AgentPrompts.defaults[4].text, "commit and push")
     }
 
     // MARK: - Keys

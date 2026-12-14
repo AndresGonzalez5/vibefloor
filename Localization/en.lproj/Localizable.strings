@@ -457,7 +457,6 @@
 "Default coding agent" = "Default coding agent";
 "Used when creating new workstreams. Each workstream can override this choice." = "Used when creating new workstreams. Each workstream can override this choice.";
 "Prompts" = "Prompts";
-"Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Separate prompts with a blank line; the first nine are used." = "Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Separate prompts with a blank line; the first nine are used.";
 "1–9 types it · ↩ sends · esc closes" = "1–9 types it · ↩ sends · esc closes";
 "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams. Only applies to %@." = "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams. Only applies to %@.";
 "%@ not found" = "%@ not found";
