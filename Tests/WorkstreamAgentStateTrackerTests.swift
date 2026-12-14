@@ -14,6 +14,8 @@ final class WorkstreamAgentStateTrackerTests: XCTestCase {
     override func setUp() {
         super.setUp()
         tracker.resetForTesting()
+        // Selected means the user is looking unless a test says the app is behind.
+        tracker.isAppActive = { true }
     }
 
     override func tearDown() {
@@ -148,6 +150,93 @@ final class WorkstreamAgentStateTrackerTests: XCTestCase {
         handle(.status(agentId: "main", status: "permissionRequired"))
         tracker.markSeen(workstreamID: wsID)
         XCTAssertEqual(tracker.state(for: wsID), .needsAttention(.permission))
+    }
+
+    // MARK: - Seen (selected with the app in front)
+
+    func testStopOnSelectedWorkstreamWithAppInBackgroundIsDone() {
+        tracker.isAppActive = { false }
+        tracker.currentSelection = wsID
+        handle(.waiting(agentId: "main"))
+        handle(.idle(agentId: "main"))
+        XCTAssertEqual(tracker.state(for: wsID), .needsAttention(.justFinished))
+    }
+
+    func testReapedRosterOnSelectedWorkstreamWithAppInBackgroundIsDone() {
+        tracker.isAppActive = { false }
+        tracker.currentSelection = wsID
+        handle(.waiting(agentId: "main"))
+        handle(.created(agentId: "sub-1", name: "Explore", palette: 1))
+        handle(.idle(agentId: "main"))
+        XCTAssertEqual(tracker.state(for: wsID), .working)
+
+        tracker._backdateRun(
+            agentId: "sub-1",
+            workstreamID: wsID,
+            lastEventAt: Date().addingTimeInterval(-(WorkstreamAgentStateTracker.reapThreshold + 10))
+        )
+        tracker.sweepForStalls(now: Date())
+        XCTAssertTrue(tracker.runs(for: wsID).isEmpty)
+        XCTAssertEqual(tracker.state(for: wsID), .needsAttention(.justFinished))
+    }
+
+    func testDoneClearsAfterStayingSelectedForSeenDelay() {
+        tracker.seenDelay = 0.05
+        handle(.idle(agentId: "main"))
+        tracker.currentSelection = wsID
+        XCTAssertEqual(tracker.state(for: wsID), .needsAttention(.justFinished))
+
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertEqual(tracker.state(for: wsID), .idle)
+    }
+
+    func testSelectingAwayBeforeSeenDelayKeepsDone() {
+        tracker.seenDelay = 0.05
+        handle(.idle(agentId: "main"))
+        tracker.currentSelection = wsID
+        tracker.currentSelection = UUID()
+
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertEqual(tracker.state(for: wsID), .needsAttention(.justFinished))
+    }
+
+    func testSelectingDoneRowWithAppInBackgroundKeepsDone() {
+        tracker.seenDelay = 0.05
+        tracker.isAppActive = { false }
+        handle(.idle(agentId: "main"))
+        tracker.currentSelection = wsID
+
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertEqual(tracker.state(for: wsID), .needsAttention(.justFinished))
+    }
+
+    func testNewlyRaisedCountsOnlyChangedAttention() {
+        let id = UUID()
+        typealias Tracker = WorkstreamAgentStateTracker
+        XCTAssertEqual(Tracker.newlyRaised(from: [:], to: [id: .needsAttention(.justFinished)]), [.justFinished])
+        XCTAssertEqual(Tracker.newlyRaised(from: [id: .needsAttention(.permission)], to: [id: .needsAttention(.permission)]), [])
+        XCTAssertEqual(Tracker.newlyRaised(from: [id: .needsAttention(.justFinished)], to: [id: .needsAttention(.permission)]), [.permission])
+        XCTAssertEqual(Tracker.newlyRaised(from: [id: .working], to: [id: .idle]), [])
+    }
+
+    func testAttentionCountCountsDoneAndPermissionRows() {
+        let other = UUID()
+        handle(.idle(agentId: "main"))
+        XCTAssertEqual(tracker.attentionCount, 1)
+
+        handle(.status(agentId: "main", status: "permissionRequired"))
+        XCTAssertEqual(tracker.attentionCount, 1)
+
+        // A working row on another workstream doesn't count.
+        tracker.workstreamLookup = { dir in
+            WorkstreamAgentStateTracker.normalize(dir) == WorkstreamAgentStateTracker.normalize(self.projectDir) ? self.wsID : other
+        }
+        tracker.handle(projectDir: "/tmp/factoryfloor-other", event: .waiting(agentId: "main"))
+        XCTAssertEqual(tracker.state(for: other), .working)
+        XCTAssertEqual(tracker.attentionCount, 1)
+
+        tracker.handle(projectDir: "/tmp/factoryfloor-other", event: .idle(agentId: "main"))
+        XCTAssertEqual(tracker.attentionCount, 2)
     }
 
     // MARK: - Stall detection
@@ -1264,6 +1353,7 @@ final class WorkstreamAgentStateTrackerTests: XCTestCase {
     func testGhostChildIsReapedAndRowSettles() {
         for selected in [false, true] {
             tracker.resetForTesting()
+            tracker.isAppActive = { true }
             if selected {
                 tracker.currentSelection = wsID
             }

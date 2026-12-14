@@ -104,6 +104,7 @@ struct ContentView: View {
     @State private var purgeWarningMessage: String?
     @State private var removedProjectNames: [String] = []
     @AppStorage("factoryfloor.currentSpace") private var currentSpaceID: String = ""
+    @AppStorage("factoryfloor.attentionSound") private var attentionSound: Bool = true
     @State private var keyMonitorInstalled = false
 
     private static func initialSelection() -> SidebarSelection? {
@@ -354,12 +355,10 @@ struct ContentView: View {
                         NotificationCenter.default.post(name: .focusAgent, object: nil)
                     }
                 }
-                let wsID: UUID? = {
-                    if case let .workstream(id) = newValue { return id }
-                    return nil
-                }()
-                agentStateTracker.currentSelection = wsID
-                if let wsID { agentStateTracker.markSeen(workstreamID: wsID) }
+                agentStateTracker.currentSelection = newValue?.workstreamID
+            }
+            .onChange(of: agentStateTracker.states) { oldStates, newStates in
+                agentStatesChanged(from: oldStates, to: newStates)
             }
             .onKeyPress(.escape) {
                 if selection == .settings || selection == .help {
@@ -413,6 +412,8 @@ struct ContentView: View {
             appEnvironment.fetchOrigin(projects: projects)
             updateChecker.check()
             refreshAgentStateLookup(projects: projects)
+            // onChange(of: selection) misses the restored launch selection.
+            agentStateTracker.currentSelection = selection?.workstreamID
             // Apply saved appearance
             switch UserDefaults.standard.string(forKey: "factoryfloor.appearance") ?? "system" {
             case "light": NSApp.appearance = NSAppearance(named: .aqua)
@@ -559,6 +560,20 @@ struct ContentView: View {
         }
         agentStateTracker.workstreamLookup = { projectDir in
             index[WorkstreamAgentStateTracker.normalize(projectDir)]
+        }
+    }
+
+    /// Dock badge counts rows that need the user; a sound flags a new one
+    /// while the app is in the background.
+    private func agentStatesChanged(from oldStates: [UUID: WorkstreamAgentStateTracker.AgentRunState], to newStates: [UUID: WorkstreamAgentStateTracker.AgentRunState]) {
+        let count = agentStateTracker.attentionCount
+        NSApp.dockTile.badgeLabel = count > 0 ? String(count) : nil
+        guard attentionSound, !NSApp.isActive else { return }
+        let raised = WorkstreamAgentStateTracker.newlyRaised(from: oldStates, to: newStates)
+        if raised.contains(.permission) {
+            NSSound(named: "Funk")?.play()
+        } else if !raised.isEmpty {
+            NSSound(named: "Glass")?.play()
         }
     }
 

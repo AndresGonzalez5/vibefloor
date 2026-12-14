@@ -17,6 +17,7 @@ struct SettingsView: View {
     @AppStorage("factoryfloor.allowOutsideWorktree") private var allowOutsideWorktree: Bool = false
     @AppStorage("factoryfloor.agentTeams") private var agentTeams: Bool = false
     @AppStorage("factoryfloor.autoRenameBranch") private var autoRenameBranch: Bool = false
+    @AppStorage("factoryfloor.attentionSound") private var attentionSound: Bool = true
     @AppStorage("factoryfloor.defaultTerminal") private var defaultTerminal: String = ""
     @AppStorage("factoryfloor.defaultBrowser") private var defaultBrowser: String = ""
     @AppStorage("factoryfloor.appearance") private var appearance: String = "system"
@@ -210,6 +211,12 @@ struct SettingsView: View {
                     "Auto-rename branch",
                     isOn: $autoRenameBranch,
                     description: "On the first request, the agent renames the branch to match the task and writes a short description visible in the sidebar."
+                )
+
+                SettingToggle(
+                    NSLocalizedString("Sound when an agent needs you", comment: "Setting: play a sound when an agent finishes or asks for approval"),
+                    isOn: $attentionSound,
+                    description: NSLocalizedString("Plays a sound when an agent finishes or asks for approval while the app is in the background.", comment: "Description of the attention sound setting")
                 )
 
                 SettingToggle(

@@ -184,6 +184,8 @@
 "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams." = "Aktiverar experimentell multi-agentkoordinering. Agenter kan skapa teammedlemmar, delegera uppgifter och samarbeta mellan arbetsflöden.";
 "Auto-rename branch" = "Byt namn på gren automatiskt";
 "On the first request, the agent renames the branch to match the task and writes a short description visible in the sidebar." = "Vid den första förfrågan byter agenten namn på grenen för att matcha uppgiften och skriver en kort beskrivning synlig i sidofältet.";
+"Sound when an agent needs you" = "Ljud när en agent behöver dig";
+"Plays a sound when an agent finishes or asks for approval while the app is in the background." = "Spelar ett ljud när en agent är klar eller ber om godkännande medan appen är i bakgrunden.";
 "External Browser" = "Extern webbläsare";
 
 /* Settings - Advanced */

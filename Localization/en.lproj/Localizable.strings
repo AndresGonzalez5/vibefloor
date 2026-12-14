@@ -184,6 +184,8 @@
 "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams." = "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams.";
 "Auto-rename branch" = "Auto-rename branch";
 "On the first request, the agent renames the branch to match the task and writes a short description visible in the sidebar." = "On the first request, the agent renames the branch to match the task and writes a short description visible in the sidebar.";
+"Sound when an agent needs you" = "Sound when an agent needs you";
+"Plays a sound when an agent finishes or asks for approval while the app is in the background." = "Plays a sound when an agent finishes or asks for approval while the app is in the background.";
 "External Browser" = "External Browser";
 
 /* Settings - Advanced */

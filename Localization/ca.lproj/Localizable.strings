@@ -184,6 +184,8 @@
 "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams." = "Activa la coordinació experimental multi-agent. Els agents poden crear companys d'equip, delegar tasques i col·laborar entre fluxos de treball.";
 "Auto-rename branch" = "Canvia el nom de la branca automàticament";
 "On the first request, the agent renames the branch to match the task and writes a short description visible in the sidebar." = "A la primera sol·licitud, l'agent canvia el nom de la branca per coincidir amb la tasca i escriu una breu descripció visible a la barra lateral.";
+"Sound when an agent needs you" = "So quan un agent et necessita";
+"Plays a sound when an agent finishes or asks for approval while the app is in the background." = "Reprodueix un so quan un agent acaba o demana aprovació mentre l'app és en segon pla.";
 "External Browser" = "Navegador extern";
 
 /* Settings - Advanced */
