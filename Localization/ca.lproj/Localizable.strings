@@ -220,6 +220,8 @@
 "Close tab" = "Tanca la pestanya";
 "Address bar" = "Barra d'adreces";
 "Back to project" = "Torna al projecte";
+"Next Waiting Workstream" = "Següent flux de treball en espera";
+"Next workstream waiting for you" = "Següent flux de treball que t'espera";
 "Switch tab" = "Canvia de pestanya";
 "Previous tab" = "Pestanya anterior";
 "Next tab" = "Pestanya següent";

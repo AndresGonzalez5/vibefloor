@@ -178,6 +178,7 @@ Factory Floor prioritza el teclat. Aquí tens tot.
 |----------|--------|
 | ⌘[ | Workstream anterior |
 | ⌘] | Workstream següent |
+| ⌘J | Següent workstream que t'espera (espai actual) |
 | ⌘↑ | Projecte anterior |
 | ⌘↓ | Projecte següent |
 | ⌘0 | Torna al projecte |

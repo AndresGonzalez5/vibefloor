@@ -127,7 +127,19 @@ final class WorkstreamAgentStateTracker: ObservableObject {
     private static let sweepInterval: TimeInterval = 15
     private static let contextReadInterval: TimeInterval = 5
 
-    @Published private(set) var states: [UUID: AgentRunState] = [:]
+    @Published private(set) var states: [UUID: AgentRunState] = [:] {
+        didSet {
+            let now = Date()
+            var next: [UUID: Date] = [:]
+            for (id, state) in states {
+                if case .needsAttention = state { next[id] = waitingSince[id] ?? now }
+            }
+            waitingSince = next
+        }
+    }
+    /// When each workstream started needing the user. Kept across Done →
+    /// permission so the row keeps its place in `waitingQueue`.
+    private(set) var waitingSince: [UUID: Date] = [:]
     @Published private(set) var rosters: [UUID: [AgentRun]] = [:]
     /// Workstreams that have seen harness activity during this app launch.
     /// In-memory only by design ("part of my work today").
@@ -229,6 +241,18 @@ final class WorkstreamAgentStateTracker: ObservableObject {
     /// Workstreams that are Done or waiting for approval (the Dock badge).
     var attentionCount: Int {
         states.values.filter { if case .needsAttention = $0 { true } else { false } }.count
+    }
+
+    /// Workstreams that need the user, oldest wait first (uuid breaks ties).
+    var waitingQueue: [UUID] {
+        waitingSince.sorted { ($0.value, $0.key.uuidString) < ($1.value, $1.key.uuidString) }.map(\.key)
+    }
+
+    /// The entry after `current` in `queue`, wrapping around; the first entry
+    /// when `current` isn't queued. Nil only for an empty queue.
+    nonisolated static func nextWaiting(in queue: [UUID], after current: UUID?) -> UUID? {
+        guard let index = current.flatMap(queue.firstIndex(of:)) else { return queue.first }
+        return queue[(index + 1) % queue.count]
     }
 
     /// Reasons for workstreams that newly need attention between two state

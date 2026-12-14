@@ -219,6 +219,8 @@
 "Close tab" = "Tab schließen";
 "Address bar" = "Adressleiste";
 "Back to project" = "Zurück zum Projekt";
+"Next Waiting Workstream" = "Nächster wartender Workstream";
+"Next workstream waiting for you" = "Nächster Workstream, der auf dich wartet";
 "Switch tab" = "Tab wechseln";
 "Previous tab" = "Vorheriger Tab";
 "Next tab" = "Nächster Tab";

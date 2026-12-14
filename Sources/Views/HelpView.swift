@@ -116,6 +116,7 @@ struct HelpView: View {
                     Section {
                         ShortcutRow(keys: "[", description: "Previous workstream")
                         ShortcutRow(keys: "]", description: "Next workstream")
+                        ShortcutRow(keys: "J", description: "Next workstream waiting for you")
                         ShortcutRow(keys: "↑", description: "Previous project")
                         ShortcutRow(keys: "↓", description: "Next project")
                         ShortcutRow(keys: "0", description: "Back to project")

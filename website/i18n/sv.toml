@@ -148,6 +148,8 @@ other = "Växla tabs"
 other = "Arkivera workstream"
 [sc_cycle_ws]
 other = "Växla workstreams"
+[sc_next_waiting]
+other = "Nästa väntande workstream"
 [sc_cycle_project]
 other = "Växla projekt"
 [sc_editor]

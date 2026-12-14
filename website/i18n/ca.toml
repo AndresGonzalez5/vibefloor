@@ -155,6 +155,8 @@ other = "Cicla tabs"
 other = "Arxiva workstream"
 [sc_cycle_ws]
 other = "Cicla workstreams"
+[sc_next_waiting]
+other = "Següent workstream en espera"
 [sc_cycle_project]
 other = "Cicla projectes"
 [sc_editor]

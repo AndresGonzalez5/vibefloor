@@ -178,6 +178,7 @@ Factory Floor är tangentbord-först. Här är allt.
 |----------|--------|
 | ⌘[ | Föregående workstream |
 | ⌘] | Nästa workstream |
+| ⌘J | Nästa workstream som väntar på dig (aktuellt utrymme) |
 | ⌘↑ | Föregående projekt |
 | ⌘↓ | Nästa projekt |
 | ⌘0 | Tillbaka till projekt |

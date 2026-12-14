@@ -194,6 +194,7 @@ Current shortcuts:
 - **Cmd+L**: Address bar (browser)
 - **Cmd+Shift+Return**: Start/Rerun
 - **Cmd+[/]**: Cycle workstreams
+- **Cmd+J**: Next workstream waiting for you (current Space)
 - **Cmd+Up/Down**: Cycle projects
 - **Cmd+0**: Back to project
 - **Cmd+Shift+C**: Toggle sidebar
