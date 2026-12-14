@@ -222,6 +222,7 @@
 "Back to project" = "Back to project";
 "Next Waiting Workstream" = "Next Waiting Workstream";
 "Next workstream waiting for you" = "Next workstream waiting for you";
+"Prompts (again on the Coding Agent)" = "Prompts (again on the Coding Agent)";
 "Switch tab" = "Switch tab";
 "Previous tab" = "Previous tab";
 "Next tab" = "Next tab";
@@ -455,6 +456,8 @@
 "OpenCode" = "OpenCode";
 "Default coding agent" = "Default coding agent";
 "Used when creating new workstreams. Each workstream can override this choice." = "Used when creating new workstreams. Each workstream can override this choice.";
+"Prompts" = "Prompts";
+"1–9 types it · ↩ sends · esc closes" = "1–9 types it · ↩ sends · esc closes";
 "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams. Only applies to %@." = "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams. Only applies to %@.";
 "%@ not found" = "%@ not found";
 "Install %@ to use the Coding Agent." = "Install %@ to use the Coding Agent.";
@@ -483,3 +486,6 @@
 "Discard unsaved edits" = "Discard unsaved edits";
 "Could Not Delete" = "Could Not Delete";
 "Could not delete \"%@\"." = "Could not delete \"%@\".";
+"Add Prompt" = "Add Prompt";
+"Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Up to nine prompts." = "Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Up to nine prompts.";
+"Prompt" = "Prompt";

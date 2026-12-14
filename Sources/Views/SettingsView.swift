@@ -28,6 +28,7 @@ struct SettingsView: View {
     @AppStorage("factoryfloor.detailedLogging") private var detailedLogging: Bool = false
     @AppStorage("factoryfloor.quickActionDebug") private var quickActionDebug: Bool = false
     @AppStorage("factoryfloor.bleedingEdge") private var bleedingEdge: Bool = false
+    @AppStorage(AgentPrompts.storageKey) private var promptsJSON = ""
     @AppStorage("factoryfloor.baseDirectory") private var baseDirectory: String = NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true).first ?? ""
 
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
@@ -275,6 +276,51 @@ struct SettingsView: View {
                         .tag(app.bundleID)
                     }
                 }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Prompts")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundStyle(.secondary)
+
+                    let prompts = Binding(
+                        get: { AgentPrompts.decode(promptsJSON) },
+                        set: { promptsJSON = AgentPrompts.encode($0) }
+                    )
+                    ForEach(prompts.wrappedValue) { prompt in
+                        let row = promptBinding(prompt, in: prompts)
+                        HStack(alignment: .top, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                TextField("Name", text: row.name)
+                                TextEditor(text: row.text)
+                                    .font(.system(.body, design: .monospaced))
+                                    .frame(minHeight: 60)
+                                    .accessibilityLabel("Prompt")
+                            }
+                            Button {
+                                NSApp.keyWindow?.makeFirstResponder(nil)
+                                prompts.wrappedValue.removeAll { $0.id == prompt.id }
+                            } label: {
+                                Label("Remove", systemImage: "minus.circle")
+                                    .labelStyle(.iconOnly)
+                            }
+                            .buttonStyle(.borderless)
+                            .help("Remove")
+                        }
+                        if prompt.id != prompts.wrappedValue.last?.id {
+                            Divider()
+                        }
+                    }
+
+                    Button("Add Prompt") {
+                        prompts.wrappedValue.append(AgentPrompt(id: UUID(), name: "", text: ""))
+                    }
+                    .disabled(prompts.wrappedValue.count >= AgentPrompts.maxCount)
+
+                    Text("Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Up to nine prompts.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             // MARK: - Advanced
@@ -349,6 +395,19 @@ struct SettingsView: View {
         } message: {
             Text("This will remove all projects and workstreams from the sidebar. No files on disk will be deleted. This cannot be undone.")
         }
+    }
+
+    /// Binds one prompt row by id, so removing a row can't shift its edits onto another.
+    private func promptBinding(_ prompt: AgentPrompt, in prompts: Binding<[AgentPrompt]>) -> Binding<AgentPrompt> {
+        Binding(
+            get: { prompts.wrappedValue.first { $0.id == prompt.id } ?? prompt },
+            set: { new in
+                var all = prompts.wrappedValue
+                guard let i = all.firstIndex(where: { $0.id == prompt.id }) else { return }
+                all[i] = new
+                prompts.wrappedValue = all
+            }
+        )
     }
 
     private func installCLI() {

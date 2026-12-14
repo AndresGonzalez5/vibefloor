@@ -183,6 +183,7 @@ Current shortcuts:
 - **Cmd+3-9**: Switch tab (all tabs in display order)
 - **Cmd+Shift+[/]**: Cycle tabs
 - **Cmd+Return**: Focus Coding Agent
+- **Cmd+2 / Cmd+Return** again on the Coding Agent: your prompts
 - **Cmd+T**: New Terminal
 - **Cmd+B**: New Browser (starts the dev server)
 - **Cmd+O**: New Editor

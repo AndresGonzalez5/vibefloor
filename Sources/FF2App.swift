@@ -388,7 +388,7 @@ struct FF2App: App {
             // Tabs
             CommandGroup(after: .toolbar) {
                 Button("Coding Agent") {
-                    NotificationCenter.default.post(name: .focusAgent, object: nil)
+                    NotificationCenter.default.post(name: .focusAgent, object: nil, userInfo: [AgentPrompts.fromKeyUserInfoKey: true])
                 }
                 .keyboardShortcut(.return, modifiers: .command)
 

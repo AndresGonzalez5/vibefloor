@@ -170,6 +170,7 @@ Factory Floor is keyboard-first. Here's everything.
 | ⌘Shift+[ | Previous tab |
 | ⌘Shift+] | Next tab |
 | ⌘Return | Focus Coding Agent |
+| ⌘2 / ⌘Return again on the Coding Agent | Your prompts |
 | ⌘T | New Terminal |
 | ⌘B | New Browser (starts the dev server) |
 | ⌘O | New Editor |

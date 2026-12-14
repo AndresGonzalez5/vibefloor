@@ -164,6 +164,7 @@ Factory Floor prioriza el teclado. Aquí está todo.
 | ⌘Shift+[ | Tab anterior |
 | ⌘Shift+] | Tab siguiente |
 | ⌘Return | Foco en Coding Agent |
+| ⌘2 / ⌘Return otra vez en el Coding Agent | Tus indicaciones |
 | ⌘T | Nuevo Terminal |
 | ⌘B | Nuevo navegador (inicia el servidor de desarrollo) |
 | ⌘P | Buscar archivo (Editor) |

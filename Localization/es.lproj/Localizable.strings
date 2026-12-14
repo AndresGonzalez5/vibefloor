@@ -222,6 +222,7 @@
 "Back to project" = "Volver al proyecto";
 "Next Waiting Workstream" = "Siguiente flujo de trabajo en espera";
 "Next workstream waiting for you" = "Siguiente flujo de trabajo que te espera";
+"Prompts (again on the Coding Agent)" = "Indicaciones (otra vez en el agente de código)";
 "Switch tab" = "Cambiar pestaña";
 "Previous tab" = "Pestaña anterior";
 "Next tab" = "Pestaña siguiente";
@@ -455,6 +456,8 @@
 "OpenCode" = "OpenCode";
 "Default coding agent" = "Agente de codificación predeterminado";
 "Used when creating new workstreams. Each workstream can override this choice." = "Se usa al crear nuevos flujos de trabajo. Cada flujo de trabajo puede anular esta opción.";
+"Prompts" = "Indicaciones";
+"1–9 types it · ↩ sends · esc closes" = "1–9 la escribe · ↩ la envía · esc cierra";
 "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams. Only applies to %@." = "Habilita la coordinación experimental multiagente. Los agentes pueden crear compañeros de equipo, delegar tareas y colaborar entre flujos de trabajo. Solo se aplica a %@.";
 "%@ not found" = "No se encontró %@";
 "Install %@ to use the Coding Agent." = "Instala %@ para usar el agente de codificación.";
@@ -483,3 +486,6 @@
 "Discard unsaved edits" = "Descartar los cambios sin guardar";
 "Could Not Delete" = "No se pudo eliminar";
 "Could not delete \"%@\"." = "No se pudo eliminar \"%@\".";
+"Add Prompt" = "Añadir indicación";
+"Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Up to nine prompts." = "Pulsa ⌘2 o ⌘↩ en el agente de código para abrir esta lista y después un número para escribir esa indicación en el agente. Intro la envía. Hasta nueve indicaciones.";
+"Prompt" = "Indicación";

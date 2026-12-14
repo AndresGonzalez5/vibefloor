@@ -143,6 +143,8 @@ other = "Ajustes"
 other = "Volver al proyecto"
 [sc_tabs]
 other = "Cambiar tab"
+[sc_prompts]
+other = "Tus indicaciones (otra vez en el Coding Agent)"
 [sc_cycle]
 other = "Recorrer tabs"
 [sc_archive]

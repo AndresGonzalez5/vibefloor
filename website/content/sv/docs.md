@@ -164,6 +164,7 @@ Factory Floor är tangentbord-först. Här är allt.
 | ⌘Shift+[ | Föregående tab |
 | ⌘Shift+] | Nästa tab |
 | ⌘Return | Fokusera Coding Agent |
+| ⌘2 / ⌘Return igen i Coding Agent | Dina prompter |
 | ⌘T | Ny Terminal |
 | ⌘B | Ny webbläsare (startar utvecklingsservern) |
 | ⌘P | Sök fil (Editor) |

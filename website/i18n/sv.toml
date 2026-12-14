@@ -142,6 +142,8 @@ other = "Inställningar"
 other = "Tillbaka till projektet"
 [sc_tabs]
 other = "Byt tab"
+[sc_prompts]
+other = "Dina prompter (igen i Coding Agent)"
 [sc_cycle]
 other = "Växla tabs"
 [sc_archive]

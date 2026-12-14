@@ -222,6 +222,7 @@
 "Back to project" = "Torna al projecte";
 "Next Waiting Workstream" = "Següent flux de treball en espera";
 "Next workstream waiting for you" = "Següent flux de treball que t'espera";
+"Prompts (again on the Coding Agent)" = "Indicacions (de nou a l'agent de codi)";
 "Switch tab" = "Canvia de pestanya";
 "Previous tab" = "Pestanya anterior";
 "Next tab" = "Pestanya següent";
@@ -455,6 +456,8 @@
 "OpenCode" = "OpenCode";
 "Default coding agent" = "Agent de codi per defecte";
 "Used when creating new workstreams. Each workstream can override this choice." = "S'utilitza en crear nous fluxos de treball. Cada flux de treball pot substituir aquesta opció.";
+"Prompts" = "Indicacions";
+"1–9 types it · ↩ sends · esc closes" = "1–9 l'escriu · ↩ l'envia · esc tanca";
 "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams. Only applies to %@." = "Activa la coordinació experimental multi-agent. Els agents poden crear companys d'equip, delegar tasques i col·laborar entre fluxos de treball. Només s'aplica a %@.";
 "%@ not found" = "No s'ha trobat %@";
 "Install %@ to use the Coding Agent." = "Instal·la %@ per utilitzar l'agent de codi.";
@@ -483,3 +486,6 @@
 "Discard unsaved edits" = "Descarta els canvis sense desar";
 "Could Not Delete" = "No s'ha pogut eliminar";
 "Could not delete \"%@\"." = "No s'ha pogut eliminar \"%@\".";
+"Add Prompt" = "Afegeix indicació";
+"Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Up to nine prompts." = "Prem ⌘2 o ⌘↩ a l'agent de codi per obrir aquesta llista i després un número per escriure aquesta indicació a l'agent. Retorn l'envia. Fins a nou indicacions.";
+"Prompt" = "Indicació";

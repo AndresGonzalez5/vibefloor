@@ -149,6 +149,8 @@ other = "Configuració"
 other = "Torna al projecte"
 [sc_tabs]
 other = "Canvia de tab"
+[sc_prompts]
+other = "Les teves indicacions (de nou al Coding Agent)"
 [sc_cycle]
 other = "Cicla tabs"
 [sc_archive]
