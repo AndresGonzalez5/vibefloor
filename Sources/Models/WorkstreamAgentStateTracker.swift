@@ -212,7 +212,7 @@ final class WorkstreamAgentStateTracker: ObservableObject {
 
     /// Starts the seen clock for the selected workstream: after `seenDelay`
     /// with the same selection and the app still in front, its Done clears.
-    func scheduleSeen() {
+    private func scheduleSeen() {
         seenTimer?.invalidate()
         seenTimer = nil
         guard let wsID = currentSelection, isAppActive() else { return }
@@ -292,8 +292,6 @@ final class WorkstreamAgentStateTracker: ObservableObject {
         isAppActive = { NSApp.isActive }
         seenDelay = 3
         currentSelection = nil
-        seenTimer?.invalidate()
-        seenTimer = nil
     }
 
     /// Backdates a run's timestamps. Used by stall sweep unit tests.
@@ -636,11 +634,6 @@ final class WorkstreamAgentStateTracker: ObservableObject {
                    limit > 0 {
                     contextUsage[wsID] = ContextUsage(usedTokens: used, limitTokens: limit)
                 }
-                // Children already stalled at the end of the turn lost their
-                // stop hook; drop them with the turn instead of holding it open.
-                // One blocked on the user still needs them, and one mid-tool
-                // (a background build) is just quiet — both stay for the reaper.
-                list.removeAll { !$0.isMain && $0.state == .stalled && !$0.isWaitingForUser && $0.activity == nil }
                 // ponytail: main idle removes only main while children live;
                 // children leave via their own idle. Full clear only when alone.
                 if list.contains(where: { !$0.isMain }) {
