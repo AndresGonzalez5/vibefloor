@@ -633,4 +633,16 @@ final class SidebarExpansionTests: XCTestCase {
         XCTAssertEqual(groups.active, [f.projects[1].id, f.projects[2].id, f.projects[0].id]) // Alpha, beta, zeta
         XCTAssertEqual(groups.quiet, [f.projects[3].id]) // gamma
     }
+
+    func testVisibleQuietProjects() throws {
+        let f = try sidebarGroupsFixture()
+        let groups = sidebarProjectGroups(projects: f.projects, space: f.space)
+        let quiet = groups.quiet
+
+        XCTAssertEqual(visibleQuietProjectIDs(quiet: quiet, showAll: true, selection: nil), quiet)
+        XCTAssertEqual(visibleQuietProjectIDs(quiet: quiet, showAll: false, selection: .project(quiet[1])), [quiet[1]])
+        XCTAssertEqual(visibleQuietProjectIDs(quiet: quiet, showAll: false, selection: .project(groups.active[0])), [])
+        XCTAssertEqual(visibleQuietProjectIDs(quiet: quiet, showAll: false, selection: .workstream(UUID())), [])
+        XCTAssertEqual(visibleQuietProjectIDs(quiet: quiet, showAll: false, selection: nil), [])
+    }
 }

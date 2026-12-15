@@ -111,7 +111,6 @@ struct ContentView: View {
     @State private var purgeWarningMessage: String?
     @State private var removedProjectNames: [String] = []
     @AppStorage("factoryfloor.currentSpace") private var currentSpaceID: String = ""
-    @AppStorage("factoryfloor.quietProjectsExpanded") private var showQuietProjects = false
     @AppStorage("factoryfloor.attentionSound") private var attentionSound: Bool = true
     @State private var keyMonitorInstalled = false
 
@@ -684,6 +683,7 @@ struct ContentView: View {
     private func cycleProject(direction: Int) {
         guard let space = UUID(uuidString: currentSpaceID) else { return }
         let groups = sidebarProjectGroups(projects: projects, space: space)
+        let showQuietProjects = UserDefaults.standard.bool(forKey: "factoryfloor.quietProjectsExpanded")
         let order = groups.active + (showQuietProjects ? groups.quiet : [])
         guard !order.isEmpty else { return }
 

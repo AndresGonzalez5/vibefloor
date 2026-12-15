@@ -50,6 +50,15 @@ func sidebarProjectGroups(projects: [Project], space: UUID) -> (active: [UUID], 
     )
 }
 
+/// Quiet projects to list under the Quiet projects line: all of them while it
+/// is open; while it is closed, only the selected project if it is quiet, so a
+/// selection never disappears and the fold is not reopened for it.
+func visibleQuietProjectIDs(quiet: [UUID], showAll: Bool, selection: SidebarSelection?) -> [UUID] {
+    if showAll { return quiet }
+    if case let .project(id) = selection, quiet.contains(id) { return [id] }
+    return []
+}
+
 extension Notification.Name {
     static let addProject = Notification.Name("factoryfloor.addProject")
     static let addNew = Notification.Name("factoryfloor.addNew")
@@ -184,9 +193,6 @@ struct ProjectSidebar: View {
                 current: expandedProjects,
                 projectIDByWorkstreamID: projectIDByWorkstreamID
             )
-            if case let .project(id) = selected, cachedQuietIDs.contains(id) {
-                showQuietProjects = true
-            }
             withAnimation {
                 scrollProxy.scrollTo(selected, anchor: .center)
             }
@@ -194,31 +200,30 @@ struct ProjectSidebar: View {
     }
 
     private var quietProjectsRow: some View {
-        HStack(alignment: .center, spacing: 6) {
-            Image(systemName: showQuietProjects ? "chevron.down" : "chevron.right")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .frame(width: 22)
-            Text("Quiet projects")
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
-            Text("\(cachedQuietIDs.count)")
-                .font(.system(size: 9, weight: .medium))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 4)
-                .padding(.vertical, 1)
-                .background(.quaternary)
-                .clipShape(Capsule())
-            Spacer()
-        }
-        .contentShape(Rectangle())
-        .onTapGesture {
+        Button {
             withAnimation(.easeInOut(duration: 0.15)) { showQuietProjects.toggle() }
+        } label: {
+            HStack(alignment: .center, spacing: 6) {
+                Image(systemName: showQuietProjects ? "chevron.down" : "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 22)
+                Text("Quiet projects")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+                Text("\(cachedQuietIDs.count)")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 1)
+                    .background(.quaternary)
+                    .clipShape(Capsule())
+                Spacer()
+            }
+            .contentShape(Rectangle())
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Quiet projects")
+        .buttonStyle(.plain)
         .accessibilityValue(showQuietProjects ? "expanded" : "collapsed")
-        .accessibilityAddTraits(.isButton)
     }
 
     private func projectRows(_ ids: [UUID]) -> some View {
@@ -508,9 +513,7 @@ struct ProjectSidebar: View {
                 projectRows(cachedActiveIDs)
                 if !cachedQuietIDs.isEmpty {
                     quietProjectsRow
-                    if showQuietProjects {
-                        projectRows(cachedQuietIDs)
-                    }
+                    projectRows(visibleQuietProjectIDs(quiet: cachedQuietIDs, showAll: showQuietProjects, selection: selection))
                 }
             }
             .listStyle(.sidebar)
