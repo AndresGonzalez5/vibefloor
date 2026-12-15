@@ -517,7 +517,7 @@ struct ProjectSidebar: View {
                 }
             }
             .listStyle(.sidebar)
-            .scrollBar(edge: .top) {
+            .edgeBar(edge: .top) {
                 if !spaces.isEmpty {
                     SpaceSwitcher(
                         spaces: $spaces,
@@ -528,7 +528,7 @@ struct ProjectSidebar: View {
                     )
                 }
             }
-            .scrollBar(edge: .bottom) { bottomBar }
+            .edgeBar(edge: .bottom) { bottomBar }
             .onChange(of: selection) { _, sel in
                 guard let sel else { return }
                 if case let .workstream(wsID) = sel,
@@ -1619,7 +1619,7 @@ private extension View {
     /// Pins content to a vertical edge of a scroll view so rows slide under it:
     /// the system's soft scroll-edge effect on macOS 26, a material bar before that.
     @ViewBuilder
-    func scrollBar(edge: VerticalEdge, @ViewBuilder content: () -> some View) -> some View {
+    func edgeBar(edge: VerticalEdge, @ViewBuilder content: () -> some View) -> some View {
         if #available(macOS 26, *) {
             safeAreaBar(edge: edge) { content() }
         } else {
