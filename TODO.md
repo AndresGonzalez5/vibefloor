@@ -10,6 +10,7 @@
 
 ## Bugs
 
+- [ ] Sidebar accessibility strings are not localized: "Expand", "Collapse", "expanded", "collapsed", "Add workstream to %@" and "Remove project" are not keys in any Localizable.strings, so VoiceOver reads them in English in every locale. Add the six keys to all five locales together.
 - [ ] Two Claude Code sessions in one worktree share a single `main` run in the agent tracker, and a `SessionStart`/`SessionEnd` hook from either one clears the whole roster. Known limitation; fix needs runs keyed by `session_id`.
 - [ ] Sidebar background-task lines (Claude background shells and monitors) are in-memory only, so after an app relaunch (e.g. a Sparkle update, or tmux mode keeping Claude alive) shells and monitors that are still running aren't shown. Possible fix: rebuild the list from the transcript's tool results.
 - [ ] Settings toggles show English in every locale: `SettingToggle` takes `title`/`description` as `String` and renders `Text(title)`, which SwiftUI does not localize. Their keys exist in all five `Localizable.strings`. Fix: make the parameters `LocalizedStringKey` (the attention-sound toggle works around it with `NSLocalizedString`).
