@@ -1006,7 +1006,7 @@ final class WorkstreamAgentStateTrackerTests: XCTestCase {
         XCTAssertFalse(sub.isMain)
         XCTAssertEqual(sub.taskDescription, "Probe note reader")
         XCTAssertEqual(sub.contextUsedTokens, 18010)
-        XCTAssertEqual(sub.contextLimitTokens, 200_000)
+        XCTAssertEqual(sub.contextLimitTokens, 1_000_000)
     }
 
     /// Tool hooks fired inside a subagent carry agent_type; a run first seen

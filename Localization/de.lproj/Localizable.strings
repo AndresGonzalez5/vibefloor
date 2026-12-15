@@ -447,7 +447,7 @@
 "Idle" = "Inaktiv";
 "Agent may be stalled" = "Agent ist möglicherweise blockiert";
 "Context window usage" = "Kontextfenster-Nutzung";
-"Context: %1$lld tokens · %2$lld%%" = "Kontext: %1$lld Token · %2$lld%%";
+"Context: %lld tokens" = "Kontext: %lld Token";
 "%lld agents active" = "%lld aktive Agenten";
 
 /* Multi-harness support */

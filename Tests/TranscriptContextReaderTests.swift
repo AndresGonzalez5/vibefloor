@@ -141,4 +141,26 @@ final class ContextLimitsTests: XCTestCase {
         XCTAssertEqual(ContextLimits.limitTokens(forModel: "claude-sonnet-4-5[1M]"), 1_000_000)
         XCTAssertEqual(ContextLimits.limitTokens(forModel: "CLAUDE-SONNET-4-5-1M"), 1_000_000)
     }
+
+    /// Mirrors Claude Code's natively-1M list: no tag needed.
+    func testNativelyOneMillionModels() {
+        for model in [
+            "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5", "claude-opus-4-7", "claude-opus-4-8",
+            "claude-fable-5-2", "claude-mythos-1", "claude-haiku-5-5",
+            "us.anthropic.claude-opus-5-5", "anthropic.claude-haiku-5-5", "Claude-Opus-5-5",
+        ] {
+            XCTAssertEqual(ContextLimits.limitTokens(forModel: model), 1_000_000, model)
+        }
+    }
+
+    /// Older Claude, dated ids (the date is not a minor version), old-style
+    /// and non-Claude ids stay at 200k.
+    func testOlderAndUnknownModelsStayAt200k() {
+        for model in [
+            "claude-opus-4-6", "claude-haiku-4-5-20251001", "claude-sonnet-4-20250514",
+            "claude-opus-4-1-20250805", "claude-3-5-sonnet-20241022", "claude-haiku-5", "gpt-5", "unknown",
+        ] {
+            XCTAssertEqual(ContextLimits.limitTokens(forModel: model), 200_000, model)
+        }
+    }
 }

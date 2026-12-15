@@ -85,12 +85,12 @@ worktree paths match.
 | `Sources/PixelAgents/HookInstaller.swift` | Idempotent install/uninstall of hook entries in `~/.claude/settings.json`. |
 | `Sources/PixelAgents/AgentEvent.swift` | Event model: `agentCreated`, `agentRemoved`, `agentStatus`, `agentToolStart`, `agentToolDone`, `agentIdle`, `agentWaiting`, `agentInfo`, `agentSessionSwitched` (new top-level harness session in the same worktree → reset). |
 | `Sources/PixelAgents/TranscriptContextReader.swift` | Extracts context-window usage from Claude Code transcript tails and OpenCode token payloads. |
-| `Sources/PixelAgents/ContextLimits.swift` | Maps model IDs to context-window limits (200k default, 1M extended). |
+| `Sources/PixelAgents/ContextLimits.swift` | Maps model IDs to context-window limits: 200k default, 1M for natively-1M models (Claude Code's list) or a "[1m]" tag. |
 | `Sources/PixelAgents/AgentSpriteStore.swift` | Loads agent portraits for the roster (`avatar_<type>_<k>.png` sets with palette-slot fallback). |
 | `Sources/Models/WorkstreamAgentStateTracker.swift` | Per-workstream roster + row-level state machine + stall sweep + live-session tracking + context usage. |
 | `Sources/Views/MainAgentPortrait.swift` | Circular pixel portrait leading each workstream row; ring color/pulse encodes state. |
 | `Sources/Views/WorkstreamAgentRosterView.swift` | Subagent mini cards under each workstream row. |
-| `Sources/Views/ContextMeter.swift` | Context-window meter (bar + percentage) shared by the row and roster cards. |
+| `Sources/Views/ContextMeter.swift` | Context meter (bar + token count) shared by the row and roster cards; colour by window share and absolute tokens, fill toward the 300k red line. |
 | `Resources/AgentSprites/` | Avatar art (6 palettes). |
 | `scripts/generate-avatars.swift` | Regenerates the 64×64 avatar PNGs from high-resolution source art. |
 

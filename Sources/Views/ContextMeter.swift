@@ -1,22 +1,23 @@
-// ABOUTME: Horizontal context-window meter (bar + percentage) used on the
+// ABOUTME: Horizontal context meter (bar + token count) used on the
 // ABOUTME: workstream row and on roster subagent cards.
 
 import SwiftUI
 
-/// Context-window usage indicator whose fill color reflects the worse of two
-/// pressures, staying deliberately neutral while healthy so it never pulls
-/// attention:
+/// Context usage indicator whose color reflects the worse of two pressures,
+/// staying deliberately neutral while healthy so it never pulls attention:
 ///
 /// - *Capacity*: share of the (inferred) model window — gray <60%,
-///   orange <85%, red at/above.
-/// - *Quality*: absolute token count — past
-///   `ContextLimits.qualityCautionThreshold` (~200k) the color floors at
-///   orange, past `qualityCriticalThreshold` (300k) at red, because response
-///   quality decays in absolute terms even when a large window still has room.
+///   orange <85%, red at/above. Only bites on 200k-window models.
+/// - *Quality*: absolute token count — orange from
+///   `ContextLimits.qualityCautionThreshold` (200k), red from
+///   `qualityCriticalThreshold` (300k), whatever the window.
 ///
-/// - `.compact`: fixed 40×3pt capsule with a % label beneath (roster cards).
-/// - `.bar`: flexible track filling the available width with a
-///   "12.3k · 6%" label trailing (workstream row).
+/// The fill runs toward the red line, not the window (`fillFraction`): full
+/// means 300k on a 1M model, or the whole window on a 200k one.
+///
+/// - `.compact`: fixed 40×3pt capsule with the token count beneath.
+/// - `.bar`: flexible track filling the available width with the token
+///   count ("188k") trailing.
 struct ContextMeter: View {
     enum Style {
         case compact
@@ -66,11 +67,21 @@ struct ContextMeter: View {
         Self.severityColor(Self.severity(fraction: fraction, usedTokens: usage.usedTokens))
     }
 
-    // MARK: Labels
+    // MARK: Fill
 
-    private var percentLabel: String {
-        "\(Int(fraction * 100))%"
+    /// Share of the way to the red line: used / min(window, 300k), clamped
+    /// to 0…1. Internal + pure for unit testing.
+    static func fillFraction(usedTokens: Int, limitTokens: Int) -> Double {
+        let scale = min(limitTokens, ContextLimits.qualityCriticalThreshold)
+        guard scale > 0 else { return 0 }
+        return min(max(Double(usedTokens) / Double(scale), 0), 1)
     }
+
+    private var fill: Double {
+        Self.fillFraction(usedTokens: usage.usedTokens, limitTokens: usage.limitTokens)
+    }
+
+    // MARK: Labels
 
     /// Compact token count: 999 → "999", 12_340 → "12.3k",
     /// 145_234 → "145k", 1_234_567 → "1.2M".
@@ -84,11 +95,6 @@ struct ContextMeter: View {
         }
     }
 
-    /// "12.3k · 6%" — the row bar's trailing label.
-    private var barLabel: String {
-        "\(Self.compactTokenCount(usage.usedTokens)) · \(percentLabel)"
-    }
-
     var body: some View {
         switch style {
         case .compact:
@@ -99,9 +105,9 @@ struct ContextMeter: View {
                         .frame(width: 40, height: 3)
                     Capsule()
                         .fill(fillColor)
-                        .frame(width: 40 * fraction, height: 3)
+                        .frame(width: 40 * fill, height: 3)
                 }
-                Text(percentLabel)
+                Text(Self.compactTokenCount(usage.usedTokens))
                     .font(.system(size: 8, design: .monospaced))
                     .foregroundStyle(.secondary)
             }
@@ -115,11 +121,11 @@ struct ContextMeter: View {
                             .fill(.quaternary)
                         Capsule()
                             .fill(fillColor)
-                            .frame(width: max(0, proxy.size.width * fraction))
+                            .frame(width: max(0, proxy.size.width * fill))
                     }
                 }
                 .frame(height: 3)
-                Text(barLabel)
+                Text(Self.compactTokenCount(usage.usedTokens))
                     .font(.system(size: 8, design: .monospaced))
                     .foregroundStyle(.secondary)
                     .fixedSize()
@@ -135,9 +141,8 @@ struct ContextMeter: View {
     private var barHelpText: String {
         String(
             format: NSLocalizedString(
-                "Context: %1$lld tokens · %2$lld%%",
-                comment: "Tooltip for the workstream context bar: exact token count and percent of window"),
-            usage.usedTokens,
-            Int(fraction * 100))
+                "Context: %lld tokens",
+                comment: "Tooltip for the workstream context bar: exact token count"),
+            usage.usedTokens)
     }
 }

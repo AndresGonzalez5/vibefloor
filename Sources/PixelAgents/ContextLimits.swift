@@ -6,21 +6,28 @@ enum ContextLimits {
     static let defaultLimit = 200_000
     static let extendedLimit = 1_000_000
 
-    /// Absolute token count where response quality starts degrading
-    /// regardless of the advertised window (~200–300k decay zone on large-
-    /// context models). Floors the context meter at caution color; a
-    /// candidate for a user-facing setting later.
+    /// Where quality has started to slip on long sessions, and a good time to
+    /// compact. Floors the context meter at orange whatever the window.
     static let qualityCautionThreshold = 200_000
 
-    /// Absolute token count where the meter goes red regardless of window:
-    /// well into the decay zone even for large-context models.
+    /// Red line: leaves room to compact by hand before Claude Code
+    /// auto-compacts current 1M models (near 400k since Claude Code 2.1.334).
     static let qualityCriticalThreshold = 300_000
 
-    /// Claude's extended-context models encode "[1m]" or "-1m" in their ID
-    /// (e.g. "claude-sonnet-4-5[1m]"). The match is case-insensitive.
+    /// 1M for a "[1m]" / "-1m" tag or a natively-1M model, mirroring Claude
+    /// Code's own list: any fable or mythos, opus ≥ 4.7, sonnet ≥ 5,
+    /// haiku ≥ 5.5. Case-insensitive; anything else is 200k.
     static func limitTokens(forModel modelID: String?) -> Int {
-        guard let modelID else { return defaultLimit }
-        let lowered = modelID.lowercased()
-        return lowered.contains("[1m]") || lowered.contains("-1m") ? extendedLimit : defaultLimit
+        guard let lowered = modelID?.lowercased() else { return defaultLimit }
+        if lowered.contains("[1m]") || lowered.contains("-1m") { return extendedLimit }
+        // A minor is 1–2 digits not followed by another, so the date in
+        // "claude-sonnet-4-20250514" is not read as one.
+        let firstOneMillion = ["fable": (0, 0), "mythos": (0, 0), "opus": (4, 7), "sonnet": (5, 0), "haiku": (5, 5)]
+        guard let match = lowered.firstMatch(of: #/claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?!\d)/#),
+              let since = firstOneMillion[String(match.1)],
+              let major = Int(match.2)
+        else { return defaultLimit }
+        let minor = match.3.flatMap { Int($0) } ?? 0
+        return (major, minor) >= since ? extendedLimit : defaultLimit
     }
 }
