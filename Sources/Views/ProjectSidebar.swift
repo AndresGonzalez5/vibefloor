@@ -84,7 +84,7 @@ struct ProjectSidebar: View {
     @State private var expandedProjects: Set<UUID> = SidebarState.loadExpanded()
     @State private var cachedActiveIDs: [UUID] = []
     @State private var cachedQuietIDs: [UUID] = []
-    @AppStorage("factoryfloor.quietProjectsExpanded") private var showQuietProjects = false
+    @AppStorage(SidebarState.quietProjectsExpandedKey) private var showQuietProjects = false
     @State private var cachedSortedWorkstreamIDs: [UUID: [UUID]] = [:]
     @State private var cachedProjectIndex: [UUID: Int] = [:]
     @State private var cachedWorkstreamIndex: [UUID: (Int, Int)] = [:]

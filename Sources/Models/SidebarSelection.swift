@@ -41,6 +41,7 @@ enum SidebarSelection: Hashable, Codable {
 
 enum SidebarState {
     private static let userDefaultsKey = "factoryfloor.expandedProjects"
+    static let quietProjectsExpandedKey = "factoryfloor.quietProjectsExpanded"
 
     static func loadExpanded() -> Set<UUID> {
         guard let data = UserDefaults.standard.data(forKey: userDefaultsKey),

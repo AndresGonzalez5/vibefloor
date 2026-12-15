@@ -677,14 +677,13 @@ struct ContentView: View {
         }
     }
 
-    /// Cycle through projects in sidebar display order.
-    /// The sidebar shows the current space's projects, A–Z: those with workstreams, then the
-    /// quiet ones if that line is expanded (collapsed quiet projects are skipped).
+    /// Cycle through projects in sidebar display order: those with workstreams, then the
+    /// quiet rows the sidebar shows (all if that line is open, else only a selected one).
     private func cycleProject(direction: Int) {
         guard let space = UUID(uuidString: currentSpaceID) else { return }
         let groups = sidebarProjectGroups(projects: projects, space: space)
-        let showQuietProjects = UserDefaults.standard.bool(forKey: "factoryfloor.quietProjectsExpanded")
-        let order = groups.active + (showQuietProjects ? groups.quiet : [])
+        let showQuietProjects = UserDefaults.standard.bool(forKey: SidebarState.quietProjectsExpandedKey)
+        let order = groups.active + visibleQuietProjectIDs(quiet: groups.quiet, showAll: showQuietProjects, selection: selection)
         guard !order.isEmpty else { return }
 
         guard let current = activeProject,
