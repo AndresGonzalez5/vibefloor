@@ -38,6 +38,27 @@ func selectionAfterSpaceSwitch(to space: UUID, projects: [Project], rememberedWo
     return spaceProjects.max { $0.lastAccessedAt < $1.lastAccessedAt }.map { .project($0.id) }
 }
 
+/// The sidebar's projects in `space`: those with at least one workstream, then
+/// the quiet ones with none, each group A–Z. ⌘↑/⌘↓ follow the same order.
+func sidebarProjectGroups(projects: [Project], space: UUID) -> (active: [UUID], quiet: [UUID]) {
+    let sorted = projects
+        .filter { $0.spaceID == space }
+        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    return (
+        sorted.filter { !$0.workstreams.isEmpty }.map(\.id),
+        sorted.filter { $0.workstreams.isEmpty }.map(\.id)
+    )
+}
+
+/// Quiet projects to list under the Quiet projects line: all of them while it
+/// is open; while it is closed, only the selected project if it is quiet, so a
+/// selection never disappears and the fold is not reopened for it.
+func visibleQuietProjectIDs(quiet: [UUID], showAll: Bool, selection: SidebarSelection?) -> [UUID] {
+    if showAll { return quiet }
+    if case let .project(id) = selection, quiet.contains(id) { return [id] }
+    return []
+}
+
 extension Notification.Name {
     static let addProject = Notification.Name("factoryfloor.addProject")
     static let addNew = Notification.Name("factoryfloor.addNew")
@@ -61,7 +82,9 @@ struct ProjectSidebar: View {
     @State private var workstreamToPurge: UUID?
     @State private var purgeWarningMessage: String?
     @State private var expandedProjects: Set<UUID> = SidebarState.loadExpanded()
-    @State private var cachedSortedIDs: [UUID] = []
+    @State private var cachedActiveIDs: [UUID] = []
+    @State private var cachedQuietIDs: [UUID] = []
+    @AppStorage(SidebarState.quietProjectsExpandedKey) private var showQuietProjects = false
     @State private var cachedSortedWorkstreamIDs: [UUID: [UUID]] = [:]
     @State private var cachedProjectIndex: [UUID: Int] = [:]
     @State private var cachedWorkstreamIndex: [UUID: (Int, Int)] = [:]
@@ -78,16 +101,17 @@ struct ProjectSidebar: View {
     @State private var pendingWorkstreamHarness: CodingHarness = .claudeCode
     @AppStorage("factoryfloor.defaultHarness") private var defaultHarnessRaw: String = CodingHarness.claudeCode.rawValue
 
-    private func recomputeSortedIDs() -> [UUID] {
+    private func recomputeSortedIDs() {
         guard let space = UUID(uuidString: currentSpaceID) else {
             // Safety net only: migration (SpacesBootstrap) guarantees currentSpaceID
             // is a valid space id at launch, so this branch should not be reached.
-            return []
+            cachedActiveIDs = []
+            cachedQuietIDs = []
+            return
         }
-        return projects
-            .filter { $0.spaceID == space }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-            .map(\.id)
+        let groups = sidebarProjectGroups(projects: projects, space: space)
+        cachedActiveIDs = groups.active
+        cachedQuietIDs = groups.quiet
     }
 
     /// After the active space changes, point the detail pane at the workstream last
@@ -175,8 +199,35 @@ struct ProjectSidebar: View {
         }
     }
 
-    private func projectRows() -> some View {
-        ForEach(cachedSortedIDs, id: \.self) { projectID in
+    private var quietProjectsRow: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.15)) { showQuietProjects.toggle() }
+        } label: {
+            HStack(alignment: .center, spacing: 6) {
+                Image(systemName: showQuietProjects ? "chevron.down" : "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 22)
+                Text("Quiet projects")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+                Text("\(cachedQuietIDs.count)")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 1)
+                    .background(.quaternary)
+                    .clipShape(Capsule())
+                Spacer()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(showQuietProjects ? "expanded" : "collapsed")
+    }
+
+    private func projectRows(_ ids: [UUID]) -> some View {
+        ForEach(ids, id: \.self) { projectID in
             let projectBind = projectBinding(for: projectID)
             let project = projectBind.wrappedValue
             let hasChildren = !project.workstreams.isEmpty
@@ -457,39 +508,37 @@ struct ProjectSidebar: View {
     }
 
     private var sidebarList: some View {
-        GeometryReader { _ in
-            VStack(spacing: 0) {
-                ScrollViewReader { scrollProxy in
-                    List(selection: $selection) {
-                        projectRows()
-                    }
-                    .listStyle(.sidebar)
-                    .safeAreaInset(edge: .top) {
-                        if !spaces.isEmpty {
-                            SpaceSwitcher(
-                                spaces: $spaces,
-                                currentSpaceID: $currentSpaceID,
-                                projects: $projects,
-                                onChanged: onProjectsChanged,
-                                onSpacesChanged: onSpacesChanged
-                            )
-                        }
-                    }
-                    .onChange(of: selection) { _, sel in
-                        guard let sel else { return }
-                        if case let .workstream(wsID) = sel,
-                           let space = projects.first(where: { $0.workstreams.contains(where: { $0.id == wsID }) })?.spaceID
-                        {
-                            lastWorkstreamBySpace[space] = wsID
-                        }
-                        deferSelectionExpansion(sel, projectIDByWorkstreamID: projectIDByWorkstreamIDSnapshot(), scrollProxy: scrollProxy)
-                    }
-                } // ScrollViewReader
-
-                // Bottom bar (always visible)
-                bottomBar
+        ScrollViewReader { scrollProxy in
+            List(selection: $selection) {
+                projectRows(cachedActiveIDs)
+                if !cachedQuietIDs.isEmpty {
+                    quietProjectsRow
+                    projectRows(visibleQuietProjectIDs(quiet: cachedQuietIDs, showAll: showQuietProjects, selection: selection))
+                }
             }
-        }
+            .listStyle(.sidebar)
+            .edgeBar(edge: .top) {
+                if !spaces.isEmpty {
+                    SpaceSwitcher(
+                        spaces: $spaces,
+                        currentSpaceID: $currentSpaceID,
+                        projects: $projects,
+                        onChanged: onProjectsChanged,
+                        onSpacesChanged: onSpacesChanged
+                    )
+                }
+            }
+            .edgeBar(edge: .bottom) { bottomBar }
+            .onChange(of: selection) { _, sel in
+                guard let sel else { return }
+                if case let .workstream(wsID) = sel,
+                   let space = projects.first(where: { $0.workstreams.contains(where: { $0.id == wsID }) })?.spaceID
+                {
+                    lastWorkstreamBySpace[space] = wsID
+                }
+                deferSelectionExpansion(sel, projectIDByWorkstreamID: projectIDByWorkstreamIDSnapshot(), scrollProxy: scrollProxy)
+            }
+        } // ScrollViewReader
         .onReceive(NotificationCenter.default.publisher(for: .terminalActivity)) { notification in
             guard let wsID = notification.object as? UUID else { return }
             guard let (pi, wi) = cachedWorkstreamIndex[wsID] else { return }
@@ -504,11 +553,11 @@ struct ProjectSidebar: View {
                 .map(\.id)
         }
         .onAppear {
-            cachedSortedIDs = recomputeSortedIDs()
+            recomputeSortedIDs()
             rebuildIndices()
         }
         .onChange(of: currentSpaceID) { _, _ in
-            cachedSortedIDs = recomputeSortedIDs()
+            recomputeSortedIDs()
             // Drive the detail pane to the new space: reopen the workstream last
             // selected there (falling back to its most recent project), or clear
             // the selection if the space is empty.
@@ -516,13 +565,14 @@ struct ProjectSidebar: View {
             // project or workstream must never change currentSpaceID (would loop).
             selectLastOpenedInCurrentSpace()
         }
-        .onChange(of: spaces) { _, _ in cachedSortedIDs = recomputeSortedIDs() }
+        .onChange(of: spaces) { _, _ in recomputeSortedIDs() }
         .onChange(of: expandedProjects) { _, newValue in SidebarState.saveExpanded(newValue) }
         .onChange(of: projects.count) { _, _ in
-            cachedSortedIDs = recomputeSortedIDs()
+            recomputeSortedIDs()
             rebuildIndices()
         }
         .onChange(of: totalWorkstreamCount()) { _, _ in
+            recomputeSortedIDs()
             rebuildIndices()
         }
         .overlay {
@@ -764,7 +814,7 @@ struct ProjectSidebar: View {
         guard projects[index].spaceID != spaceID else { return }
         projects[index].spaceID = spaceID
         onProjectsChanged()
-        cachedSortedIDs = recomputeSortedIDs()
+        recomputeSortedIDs()
     }
 
     private func deleteProject(id: UUID) {
@@ -967,28 +1017,36 @@ private struct ProjectHeaderRow: View {
 
             Spacer()
 
-            HStack(spacing: 8) {
-                if isGitRepo {
-                    SidebarIconButton(icon: "plus", action: onAdd)
-                        .accessibilityLabel("Add workstream to \(project.name)")
-                        .contextMenu {
-                            Button(action: onAddWithPermissions) {
-                                Label("New workstream (full permissions)", systemImage: "lock.open")
+            if isHovering {
+                HStack(spacing: 8) {
+                    if isGitRepo {
+                        SidebarIconButton(icon: "plus", action: onAdd)
+                            .accessibilityLabel("Add workstream to \(project.name)")
+                            .contextMenu {
+                                Button(action: onAddWithPermissions) {
+                                    Label("New workstream (full permissions)", systemImage: "lock.open")
+                                }
+                                Button(action: onAddWithoutPermissions) {
+                                    Label("New workstream (with prompts)", systemImage: "lock.shield")
+                                }
                             }
-                            Button(action: onAddWithoutPermissions) {
-                                Label("New workstream (with prompts)", systemImage: "lock.shield")
-                            }
-                        }
+                    }
+                    SidebarIconButton(icon: "trash", action: onDelete)
+                        .accessibilityLabel("Remove project")
                 }
-                SidebarIconButton(icon: "trash", action: onDelete)
-                    .accessibilityLabel("Remove project")
             }
-            .opacity(isHovering ? 1 : 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 1)
         .contentShape(Rectangle())
         .onHover { isHovering = $0 }
+        // The hover buttons are not in the tree until hovered, so keep both actions reachable for VoiceOver.
+        .accessibilityActions {
+            if isGitRepo {
+                Button("Add workstream to \(project.name)", action: onAdd)
+            }
+            Button("Remove project", action: onDelete)
+        }
         .contextMenu {
             Button {
                 NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: project.directory)
@@ -1554,5 +1612,18 @@ private struct NewProjectSheet: View {
         }
         .padding(20)
         .frame(width: 380)
+    }
+}
+
+private extension View {
+    /// Pins content to a vertical edge of a scroll view so rows slide under it:
+    /// the system's soft scroll-edge effect on macOS 26, a material bar before that.
+    @ViewBuilder
+    func edgeBar(edge: VerticalEdge, @ViewBuilder content: () -> some View) -> some View {
+        if #available(macOS 26, *) {
+            safeAreaBar(edge: edge) { content() }
+        } else {
+            safeAreaInset(edge: edge, spacing: 0) { content().background(.bar) }
+        }
     }
 }
