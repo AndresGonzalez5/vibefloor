@@ -1,5 +1,5 @@
 // ABOUTME: Tests for terminal input coordinate conversion, consumed key modifiers and sidebar key routing.
-// ABOUTME: Verifies Ghostty's top-left Y axis and how key routing finds the sidebar list.
+// ABOUTME: Verifies Ghostty's top-left Y axis, that Option acting as Alt is not consumed, and how key routing finds the sidebar list.
 
 import Cocoa
 @testable import FactoryFloor
