@@ -503,45 +503,39 @@ struct ProjectSidebar: View {
     }
 
     private var sidebarList: some View {
-        GeometryReader { _ in
-            VStack(spacing: 0) {
-                ScrollViewReader { scrollProxy in
-                    List(selection: $selection) {
-                        projectRows(cachedActiveIDs)
-                        if !cachedQuietIDs.isEmpty {
-                            quietProjectsRow
-                            if showQuietProjects {
-                                projectRows(cachedQuietIDs)
-                            }
-                        }
+        ScrollViewReader { scrollProxy in
+            List(selection: $selection) {
+                projectRows(cachedActiveIDs)
+                if !cachedQuietIDs.isEmpty {
+                    quietProjectsRow
+                    if showQuietProjects {
+                        projectRows(cachedQuietIDs)
                     }
-                    .listStyle(.sidebar)
-                    .safeAreaInset(edge: .top) {
-                        if !spaces.isEmpty {
-                            SpaceSwitcher(
-                                spaces: $spaces,
-                                currentSpaceID: $currentSpaceID,
-                                projects: $projects,
-                                onChanged: onProjectsChanged,
-                                onSpacesChanged: onSpacesChanged
-                            )
-                        }
-                    }
-                    .onChange(of: selection) { _, sel in
-                        guard let sel else { return }
-                        if case let .workstream(wsID) = sel,
-                           let space = projects.first(where: { $0.workstreams.contains(where: { $0.id == wsID }) })?.spaceID
-                        {
-                            lastWorkstreamBySpace[space] = wsID
-                        }
-                        deferSelectionExpansion(sel, projectIDByWorkstreamID: projectIDByWorkstreamIDSnapshot(), scrollProxy: scrollProxy)
-                    }
-                } // ScrollViewReader
-
-                // Bottom bar (always visible)
-                bottomBar
+                }
             }
-        }
+            .listStyle(.sidebar)
+            .scrollBar(edge: .top) {
+                if !spaces.isEmpty {
+                    SpaceSwitcher(
+                        spaces: $spaces,
+                        currentSpaceID: $currentSpaceID,
+                        projects: $projects,
+                        onChanged: onProjectsChanged,
+                        onSpacesChanged: onSpacesChanged
+                    )
+                }
+            }
+            .scrollBar(edge: .bottom) { bottomBar }
+            .onChange(of: selection) { _, sel in
+                guard let sel else { return }
+                if case let .workstream(wsID) = sel,
+                   let space = projects.first(where: { $0.workstreams.contains(where: { $0.id == wsID }) })?.spaceID
+                {
+                    lastWorkstreamBySpace[space] = wsID
+                }
+                deferSelectionExpansion(sel, projectIDByWorkstreamID: projectIDByWorkstreamIDSnapshot(), scrollProxy: scrollProxy)
+            }
+        } // ScrollViewReader
         .onReceive(NotificationCenter.default.publisher(for: .terminalActivity)) { notification in
             guard let wsID = notification.object as? UUID else { return }
             guard let (pi, wi) = cachedWorkstreamIndex[wsID] else { return }
@@ -1607,5 +1601,18 @@ private struct NewProjectSheet: View {
         }
         .padding(20)
         .frame(width: 380)
+    }
+}
+
+private extension View {
+    /// Pins content to a vertical edge of a scroll view so rows slide under it:
+    /// the system's soft scroll-edge effect on macOS 26, a material bar before that.
+    @ViewBuilder
+    func scrollBar(edge: VerticalEdge, @ViewBuilder content: () -> some View) -> some View {
+        if #available(macOS 26, *) {
+            safeAreaBar(edge: edge) { content() }
+        } else {
+            safeAreaInset(edge: edge, spacing: 0) { content().background(.bar) }
+        }
     }
 }
