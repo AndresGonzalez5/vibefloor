@@ -1,5 +1,5 @@
-// ABOUTME: Tests for ContextMeter's token formatting and the combined
-// ABOUTME: capacity/quality severity coloring.
+// ABOUTME: Tests for ContextMeter's token formatting, fill toward the red
+// ABOUTME: line, and the combined capacity/quality severity coloring.
 
 @testable import FactoryFloor
 import XCTest
@@ -18,6 +18,17 @@ final class ContextMeterTests: XCTestCase {
         XCTAssertEqual(ContextMeter.compactTokenCount(1_234_567), "1.2M")
         // Defensive: negative counts clamp to zero.
         XCTAssertEqual(ContextMeter.compactTokenCount(-5), "0")
+    }
+
+    // MARK: - Fill
+
+    /// The fill runs toward min(window, 300k): full means red on a 1M model.
+    func testFillFractionRunsTowardRedLine() {
+        XCTAssertEqual(ContextMeter.fillFraction(usedTokens: 150_000, limitTokens: 1_000_000), 0.5)
+        XCTAssertEqual(ContextMeter.fillFraction(usedTokens: 300_000, limitTokens: 1_000_000), 1.0)
+        XCTAssertEqual(ContextMeter.fillFraction(usedTokens: 450_000, limitTokens: 1_000_000), 1.0)
+        XCTAssertEqual(ContextMeter.fillFraction(usedTokens: 100_000, limitTokens: 200_000), 0.5)
+        XCTAssertEqual(ContextMeter.fillFraction(usedTokens: 100_000, limitTokens: 0), 0)
     }
 
     // MARK: - Severity matrix

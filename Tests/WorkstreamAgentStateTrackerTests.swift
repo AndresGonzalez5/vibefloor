@@ -924,6 +924,16 @@ final class WorkstreamAgentStateTrackerTests: XCTestCase {
         XCTAssertEqual(run?.contextLimitTokens, 200_000)
     }
 
+    /// An info event without a model must not shrink a known 1M window to 200k.
+    func testAgentInfoWithoutModelKeepsKnownWindow() {
+        handle(.waiting(agentId: "main"))
+        handle(AgentEvent.info(agentId: "main", name: "OpenCode", model: "claude-opus-5-5", contextUsedTokens: 42_000))
+        handle(AgentEvent.info(agentId: "main", name: "OpenCode", contextUsedTokens: 43_000))
+        let run = tracker.runs(for: wsID).first
+        XCTAssertEqual(run?.contextUsedTokens, 43_000)
+        XCTAssertEqual(run?.contextLimitTokens, 1_000_000)
+    }
+
     func testMainContextUsageFallsBackToRunReportedTokens() {
         handle(.waiting(agentId: "main"))
         handle(AgentEvent.info(
@@ -1006,7 +1016,7 @@ final class WorkstreamAgentStateTrackerTests: XCTestCase {
         XCTAssertFalse(sub.isMain)
         XCTAssertEqual(sub.taskDescription, "Probe note reader")
         XCTAssertEqual(sub.contextUsedTokens, 18010)
-        XCTAssertEqual(sub.contextLimitTokens, 200_000)
+        XCTAssertEqual(sub.contextLimitTokens, 1_000_000)
     }
 
     /// Tool hooks fired inside a subagent carry agent_type; a run first seen

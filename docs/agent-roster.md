@@ -85,12 +85,12 @@ worktree paths match.
 | `Sources/PixelAgents/HookInstaller.swift` | Idempotent install/uninstall of hook entries in `~/.claude/settings.json`. |
 | `Sources/PixelAgents/AgentEvent.swift` | Event model: `agentCreated`, `agentRemoved`, `agentStatus`, `agentToolStart`, `agentToolDone`, `agentIdle`, `agentWaiting`, `agentInfo`, `agentSessionSwitched` (new top-level harness session in the same worktree → reset). |
 | `Sources/PixelAgents/TranscriptContextReader.swift` | Extracts context-window usage from Claude Code transcript tails and OpenCode token payloads. |
-| `Sources/PixelAgents/ContextLimits.swift` | Maps model IDs to context-window limits (200k default, 1M extended). |
+| `Sources/PixelAgents/ContextLimits.swift` | Maps model IDs to context-window limits: 200k default, 1M for natively-1M models (Claude Code's list) or a "[1m]" tag. |
 | `Sources/PixelAgents/AgentSpriteStore.swift` | Loads agent portraits for the roster (`avatar_<type>_<k>.png` sets with palette-slot fallback). |
 | `Sources/Models/WorkstreamAgentStateTracker.swift` | Per-workstream roster + row-level state machine + stall sweep + live-session tracking + context usage. |
 | `Sources/Views/MainAgentPortrait.swift` | Circular pixel portrait leading each workstream row; ring color/pulse encodes state. |
 | `Sources/Views/WorkstreamAgentRosterView.swift` | Subagent mini cards under each workstream row. |
-| `Sources/Views/ContextMeter.swift` | Context-window meter (bar + percentage) shared by the row and roster cards. |
+| `Sources/Views/ContextMeter.swift` | Context meter (bar + token count) shared by the row and roster cards; colour by window share and absolute tokens, fill toward the 300k red line. |
 | `Resources/AgentSprites/` | Avatar art (6 palettes). |
 | `scripts/generate-avatars.swift` | Regenerates the 64×64 avatar PNGs from high-resolution source art. |
 
@@ -191,7 +191,9 @@ delivering both won't double-fire and mask real stalls.
 
 Limits come from `ContextLimits`: 200k tokens by default, 1M when the model
 ID contains `[1m]` or `-1m` (case-insensitive, e.g.
-`claude-sonnet-4-5[1m]`).
+`claude-sonnet-4-5[1m]`) or names a natively-1M model, following Claude
+Code's own list: any fable or mythos, opus ≥ 4.7, sonnet ≥ 5, haiku ≥ 5.5.
+An `agent_info` event without a model keeps the run's known window.
 
 Display scope is the same for both harnesses: the main session's meter shows
 on the workstream row itself (visible while the main agent is working or
@@ -205,9 +207,12 @@ subagent event `HookEventReceiver` reads
 `<session>/subagents/agent-<id>.meta.json` (task `description`, written just
 after `SubagentStart`, so it usually lands on the first tool event) and the
 tail of `agent-<id>.jsonl` (per-run usage), forwarding them as the same
-`agentCreated` refinement and `agentInfo` events OpenCode sends. The meter itself is a 40×3pt bar plus a
-percentage: green below 60%, orange below 85%, red at 85% or more
-(`ContextMeter`).
+`agentCreated` refinement and `agentInfo` events OpenCode sends. The meter
+itself (`ContextMeter`) is a 3pt bar with the token count ("188k") trailing.
+Its colour is the worse of two pressures: share of the window (gray below
+60%, orange below 85%, red at 85% or more) and absolute tokens (orange from
+200k, red from 300k, whatever the window). The fill runs toward the red line:
+full means 300k on a 1M model, or the whole window on a 200k one.
 
 ## Avatars
 
