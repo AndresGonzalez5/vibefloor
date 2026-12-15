@@ -1014,28 +1014,36 @@ private struct ProjectHeaderRow: View {
 
             Spacer()
 
-            HStack(spacing: 8) {
-                if isGitRepo {
-                    SidebarIconButton(icon: "plus", action: onAdd)
-                        .accessibilityLabel("Add workstream to \(project.name)")
-                        .contextMenu {
-                            Button(action: onAddWithPermissions) {
-                                Label("New workstream (full permissions)", systemImage: "lock.open")
+            if isHovering {
+                HStack(spacing: 8) {
+                    if isGitRepo {
+                        SidebarIconButton(icon: "plus", action: onAdd)
+                            .accessibilityLabel("Add workstream to \(project.name)")
+                            .contextMenu {
+                                Button(action: onAddWithPermissions) {
+                                    Label("New workstream (full permissions)", systemImage: "lock.open")
+                                }
+                                Button(action: onAddWithoutPermissions) {
+                                    Label("New workstream (with prompts)", systemImage: "lock.shield")
+                                }
                             }
-                            Button(action: onAddWithoutPermissions) {
-                                Label("New workstream (with prompts)", systemImage: "lock.shield")
-                            }
-                        }
+                    }
+                    SidebarIconButton(icon: "trash", action: onDelete)
+                        .accessibilityLabel("Remove project")
                 }
-                SidebarIconButton(icon: "trash", action: onDelete)
-                    .accessibilityLabel("Remove project")
             }
-            .opacity(isHovering ? 1 : 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 1)
         .contentShape(Rectangle())
         .onHover { isHovering = $0 }
+        // The hover buttons are not in the tree until hovered, so keep both actions reachable for VoiceOver.
+        .accessibilityActions {
+            if isGitRepo {
+                Button("Add workstream to \(project.name)", action: onAdd)
+            }
+            Button("Remove project", action: onDelete)
+        }
         .contextMenu {
             Button {
                 NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: project.directory)
