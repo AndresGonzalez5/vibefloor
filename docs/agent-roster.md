@@ -191,7 +191,9 @@ delivering both won't double-fire and mask real stalls.
 
 Limits come from `ContextLimits`: 200k tokens by default, 1M when the model
 ID contains `[1m]` or `-1m` (case-insensitive, e.g.
-`claude-sonnet-4-5[1m]`).
+`claude-sonnet-4-5[1m]`) or names a natively-1M model, following Claude
+Code's own list: any fable or mythos, opus ≥ 4.7, sonnet ≥ 5, haiku ≥ 5.5.
+An `agent_info` event without a model keeps the run's known window.
 
 Display scope is the same for both harnesses: the main session's meter shows
 on the workstream row itself (visible while the main agent is working or
@@ -205,9 +207,12 @@ subagent event `HookEventReceiver` reads
 `<session>/subagents/agent-<id>.meta.json` (task `description`, written just
 after `SubagentStart`, so it usually lands on the first tool event) and the
 tail of `agent-<id>.jsonl` (per-run usage), forwarding them as the same
-`agentCreated` refinement and `agentInfo` events OpenCode sends. The meter itself is a 40×3pt bar plus a
-percentage: green below 60%, orange below 85%, red at 85% or more
-(`ContextMeter`).
+`agentCreated` refinement and `agentInfo` events OpenCode sends. The meter
+itself (`ContextMeter`) is a 3pt bar with the token count ("188k") trailing.
+Its colour is the worse of two pressures: share of the window (gray below
+60%, orange below 85%, red at 85% or more) and absolute tokens (orange from
+200k, red from 300k, whatever the window). The fill runs toward the red line:
+full means 300k on a 1M model, or the whole window on a 200k one.
 
 ## Avatars
 
