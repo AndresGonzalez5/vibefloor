@@ -447,7 +447,6 @@
 "Done" = "Klar";
 "Idle" = "Inaktiv";
 "Agent may be stalled" = "Agenten kan ha stannat";
-"Context window usage" = "Kontextfönsteranvändning";
 "Context: %lld tokens" = "Kontext: %lld tokens";
 "%lld agents active" = "%lld aktiva agenter";
 

@@ -101,7 +101,7 @@ private struct RosterCard: View {
                 statusMeta
 
                 if let usage = contextUsage {
-                    ContextMeter(usage: usage, style: .bar)
+                    ContextMeter(usage: usage)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

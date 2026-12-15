@@ -17,6 +17,8 @@ enum ContextLimits {
     /// 1M for a "[1m]" / "-1m" tag or a natively-1M model, mirroring Claude
     /// Code's own list: any fable or mythos, opus ≥ 4.7, sonnet ≥ 5,
     /// haiku ≥ 5.5. Case-insensitive; anything else is 200k.
+    // ponytail: hand-kept copy of Claude Code's list, drifts with new models;
+    // read context_window.context_window_size from the hooks (2.1.345+) instead.
     static func limitTokens(forModel modelID: String?) -> Int {
         guard let lowered = modelID?.lowercased() else { return defaultLimit }
         if lowered.contains("[1m]") || lowered.contains("-1m") { return extendedLimit }

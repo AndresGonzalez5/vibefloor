@@ -171,7 +171,8 @@ struct AgentEvent: Codable, Sendable {
         event.name = name
         event.model = model
         event.contextUsedTokens = contextUsedTokens
-        event.contextLimitTokens = ContextLimits.limitTokens(forModel: model)
+        // No model means unknown, not 200k: nil keeps the run's known window.
+        event.contextLimitTokens = model.map(ContextLimits.limitTokens(forModel:))
         event.sessionID = sessionID
         return event
     }

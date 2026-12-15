@@ -13,19 +13,10 @@ import SwiftUI
 ///   `qualityCriticalThreshold` (300k), whatever the window.
 ///
 /// The fill runs toward the red line, not the window (`fillFraction`): full
-/// means 300k on a 1M model, or the whole window on a 200k one.
-///
-/// - `.compact`: fixed 40×3pt capsule with the token count beneath.
-/// - `.bar`: flexible track filling the available width with the token
-///   count ("188k") trailing.
+/// means 300k on a 1M model, or the whole window on a 200k one. The track
+/// fills the available width with the token count ("188k") trailing.
 struct ContextMeter: View {
-    enum Style {
-        case compact
-        case bar
-    }
-
     let usage: WorkstreamAgentStateTracker.ContextUsage
-    var style: Style = .compact
 
     private var fraction: Double {
         min(max(usage.fraction, 0), 1)
@@ -33,12 +24,11 @@ struct ContextMeter: View {
 
     // MARK: Severity
 
-    /// 0 = green, 1 = orange, 2 = red. Internal + pure for unit testing.
+    /// 0 = gray, 1 = orange, 2 = red. Internal + pure for unit testing.
     ///
-    /// Quality thresholds are absolute, not relative to the window: past
-    /// 200k the meter reads orange even on a roomy window, past 300k red —
-    /// response quality decays in absolute terms long before a large
-    /// window is actually full. Capacity escalates independently.
+    /// Quality thresholds are absolute, not relative to the window: orange
+    /// from 200k and red from 300k even on a 1M window, so there is room to
+    /// compact by hand first. Capacity escalates independently.
     static func severity(fraction: Double, usedTokens: Int) -> Int {
         var severity = 0
         if fraction >= 0.85 {
@@ -96,49 +86,26 @@ struct ContextMeter: View {
     }
 
     var body: some View {
-        switch style {
-        case .compact:
-            VStack(alignment: .trailing, spacing: 2) {
+        HStack(spacing: 4) {
+            GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule()
                         .fill(.quaternary)
-                        .frame(width: 40, height: 3)
                     Capsule()
                         .fill(fillColor)
-                        .frame(width: 40 * fill, height: 3)
+                        .frame(width: max(0, proxy.size.width * fill))
                 }
-                Text(Self.compactTokenCount(usage.usedTokens))
-                    .font(.system(size: 8, design: .monospaced))
-                    .foregroundStyle(.secondary)
             }
-            .help(helpText)
-
-        case .bar:
-            HStack(spacing: 4) {
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(.quaternary)
-                        Capsule()
-                            .fill(fillColor)
-                            .frame(width: max(0, proxy.size.width * fill))
-                    }
-                }
-                .frame(height: 3)
-                Text(Self.compactTokenCount(usage.usedTokens))
-                    .font(.system(size: 8, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-            }
-            .help(barHelpText)
+            .frame(height: 3)
+            Text(Self.compactTokenCount(usage.usedTokens))
+                .font(.system(size: 8, design: .monospaced))
+                .foregroundStyle(.secondary)
+                .fixedSize()
         }
+        .help(helpText)
     }
 
     private var helpText: String {
-        NSLocalizedString("Context window usage", comment: "Tooltip for the per-agent context meter")
-    }
-
-    private var barHelpText: String {
         String(
             format: NSLocalizedString(
                 "Context: %lld tokens",

@@ -447,7 +447,6 @@
 "Done" = "Fet";
 "Idle" = "Inactiu";
 "Agent may be stalled" = "Pot ser que l'agent estigui aturat";
-"Context window usage" = "Ús de la finestra de context";
 "Context: %lld tokens" = "Contexte: %lld tokens";
 "%lld agents active" = "%lld agents actius";
 

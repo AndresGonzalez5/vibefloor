@@ -447,7 +447,6 @@
 "Done" = "Done";
 "Idle" = "Idle";
 "Agent may be stalled" = "Agent may be stalled";
-"Context window usage" = "Context window usage";
 "Context: %lld tokens" = "Context: %lld tokens";
 "%lld agents active" = "%lld agents active";
 
