@@ -601,4 +601,36 @@ final class SidebarExpansionTests: XCTestCase {
 
         XCTAssertNil(selectionAfterSpaceSwitch(to: UUID(), projects: f.projects, rememberedWorkstreamID: f.old.id))
     }
+
+    private func sidebarGroupsFixture() throws -> (space: UUID, projects: [Project]) {
+        let space = try XCTUnwrap(UUID(uuidString: "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA"))
+        let otherSpace = try XCTUnwrap(UUID(uuidString: "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB"))
+        let projects = [
+            Project(name: "zeta", directory: "/zeta", workstreams: [Workstream(name: "z1")], spaceID: space),
+            Project(name: "Alpha", directory: "/alpha", spaceID: space),
+            Project(name: "beta", directory: "/beta", workstreams: [Workstream(name: "b1")], spaceID: space),
+            Project(name: "gamma", directory: "/gamma", spaceID: space),
+            Project(name: "elsewhere", directory: "/elsewhere", workstreams: [Workstream(name: "e1")], spaceID: otherSpace),
+        ]
+        return (space, projects)
+    }
+
+    func testSidebarGroupsPutProjectsWithWorkstreamsFirst() throws {
+        let f = try sidebarGroupsFixture()
+
+        let groups = sidebarProjectGroups(projects: f.projects, space: f.space)
+
+        XCTAssertEqual(groups.active, [f.projects[2].id, f.projects[0].id]) // beta, zeta
+        XCTAssertEqual(groups.quiet, [f.projects[1].id, f.projects[3].id]) // Alpha, gamma
+    }
+
+    func testProjectMovesToActiveWhenItGainsAWorkstream() throws {
+        var f = try sidebarGroupsFixture()
+        f.projects[1].workstreams.append(Workstream(name: "a1"))
+
+        let groups = sidebarProjectGroups(projects: f.projects, space: f.space)
+
+        XCTAssertEqual(groups.active, [f.projects[1].id, f.projects[2].id, f.projects[0].id]) // Alpha, beta, zeta
+        XCTAssertEqual(groups.quiet, [f.projects[3].id]) // gamma
+    }
 }

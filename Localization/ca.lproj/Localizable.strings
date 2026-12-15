@@ -489,3 +489,4 @@
 "Add Prompt" = "Afegeix indicació";
 "Press ⌘2 or ⌘↩ on the Coding Agent to open this list, then a number to type that prompt into the agent. Return sends it. Up to nine prompts." = "Prem ⌘2 o ⌘↩ a l'agent de codi per obrir aquesta llista i després un número per escriure aquesta indicació a l'agent. Retorn l'envia. Fins a nou indicacions.";
 "Prompt" = "Indicació";
+"Quiet projects" = "Projectes en repòs";

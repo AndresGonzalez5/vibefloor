@@ -111,6 +111,7 @@ struct ContentView: View {
     @State private var purgeWarningMessage: String?
     @State private var removedProjectNames: [String] = []
     @AppStorage("factoryfloor.currentSpace") private var currentSpaceID: String = ""
+    @AppStorage("factoryfloor.quietProjectsExpanded") private var showQuietProjects = false
     @AppStorage("factoryfloor.attentionSound") private var attentionSound: Bool = true
     @State private var keyMonitorInstalled = false
 
@@ -678,25 +679,23 @@ struct ContentView: View {
     }
 
     /// Cycle through projects in sidebar display order.
-    /// The sidebar shows only the current space's projects, always sorted A–Z.
+    /// The sidebar shows the current space's projects, A–Z: those with workstreams, then the
+    /// quiet ones if that line is expanded (collapsed quiet projects are skipped).
     private func cycleProject(direction: Int) {
-        let space = UUID(uuidString: currentSpaceID)
-        let visible = projects.filter { project in
-            guard let space else { return true }
-            return project.spaceID == space
-        }
-        let sorted = visible.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        guard !sorted.isEmpty else { return }
+        guard let space = UUID(uuidString: currentSpaceID) else { return }
+        let groups = sidebarProjectGroups(projects: projects, space: space)
+        let order = groups.active + (showQuietProjects ? groups.quiet : [])
+        guard !order.isEmpty else { return }
 
         guard let current = activeProject,
-              let currentIndex = sorted.firstIndex(where: { $0.id == current.id })
+              let currentIndex = order.firstIndex(of: current.id)
         else {
             // No active project: jump to first
-            selection = .project(sorted.first!.id)
+            selection = .project(order[0])
             return
         }
-        let next = (currentIndex + direction + sorted.count) % sorted.count
-        selection = .project(sorted[next].id)
+        let next = (currentIndex + direction + order.count) % order.count
+        selection = .project(order[next])
     }
 
     private func confirmPurge(_ wsID: UUID) {
