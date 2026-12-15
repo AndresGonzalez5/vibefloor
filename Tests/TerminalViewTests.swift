@@ -1,5 +1,5 @@
-// ABOUTME: Tests for terminal input coordinate conversion and sidebar key routing.
-// ABOUTME: Verifies Ghostty's top-left Y axis and how key routing finds the sidebar list.
+// ABOUTME: Tests for terminal input coordinate conversion, consumed key modifiers and sidebar key routing.
+// ABOUTME: Verifies Ghostty's top-left Y axis, that Option acting as Alt is not consumed, and how key routing finds the sidebar list.
 
 import Cocoa
 @testable import FactoryFloor
@@ -15,6 +15,18 @@ final class TerminalViewTests: XCTestCase {
 
         XCTAssertEqual(point.x, 25)
         XCTAssertEqual(point.y, 90)
+    }
+
+    /// Option acting as Alt must not count as consumed, or Ghostty drops the
+    /// ESC prefix and Option+P types a plain "p".
+    func testOptionAsAltIsNotConsumed() {
+        // Option+P with option-as-alt: the translation mods lack .option.
+        XCTAssertEqual(TerminalView.consumedFlags(event: [.option], translation: []), [])
+        // Option composing a character (option-as-alt off): option is consumed.
+        XCTAssertEqual(
+            TerminalView.consumedFlags(event: [.option, .shift], translation: [.option, .shift]), [.option, .shift])
+        // Control and command never translate text; no translation falls back to the event.
+        XCTAssertEqual(TerminalView.consumedFlags(event: [.control, .command, .shift], translation: nil), [.shift])
     }
 
     func testIsInSidebarColumnOnlyForTheFirstSplitViewColumn() {

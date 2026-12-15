@@ -375,14 +375,14 @@ final class TerminalView: NSView {
         if let textList = keyTextAccumulator, !textList.isEmpty {
             // Composition resolved — send the composed text as real input.
             for text in textList {
-                _ = sendKeyEvent(action, event: event, text: text)
+                _ = sendKeyEvent(action, event: event, translationMods: translationEvent.modifierFlags, text: text)
             }
         } else {
             // No composed text. Mark as composing if we're in a preedit state
             // or just exited one (e.g. backspace cancelling a dead key).
             let text = Self.ghosttyCharacters(for: translationEvent)
             _ = sendKeyEvent(
-                action, event: event, text: text,
+                action, event: event, translationMods: translationEvent.modifierFlags, text: text,
                 composing: markedText.length > 0 || markedTextBefore
             )
         }
@@ -465,10 +465,23 @@ final class TerminalView: NSView {
         _ = sendKeyEvent(action, event: event)
     }
 
+    /// Modifiers that went into producing the text, as Ghostty's own app
+    /// works them out: the translation modifiers when given, minus control
+    /// and command, which never translate text. With option-as-alt the
+    /// translation modifiers lack .option, so Ghostty encodes Alt (ESC
+    /// prefix) instead of treating it as used up by the character.
+    static func consumedFlags(
+        event: NSEvent.ModifierFlags,
+        translation: NSEvent.ModifierFlags?
+    ) -> NSEvent.ModifierFlags {
+        (translation ?? event).subtracting([.control, .command])
+    }
+
     /// Build and send a ghostty_input_key_s from an NSEvent.
     private func sendKeyEvent(
         _ action: ghostty_input_action_e,
         event: NSEvent,
+        translationMods: NSEvent.ModifierFlags? = nil,
         text: String? = nil,
         composing: Bool = false
     ) -> Bool {
@@ -478,10 +491,8 @@ final class TerminalView: NSView {
         keyEv.action = action
         keyEv.keycode = UInt32(event.keyCode)
         keyEv.mods = Self.eventMods(event)
-
-        // ctrl and command don't contribute to text translation
-        let consumedFlags = event.modifierFlags.subtracting([.control, .command])
-        keyEv.consumed_mods = Self.flagsToGhosttyMods(consumedFlags)
+        keyEv.consumed_mods = Self.flagsToGhosttyMods(
+            Self.consumedFlags(event: event.modifierFlags, translation: translationMods))
 
         // Unshifted codepoint: the character with NO modifiers applied.
         // Must use byApplyingModifiers([]) not charactersIgnoringModifiers,
