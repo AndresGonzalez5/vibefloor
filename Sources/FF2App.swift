@@ -265,7 +265,6 @@ struct FF2App: App {
                 ContentView()
                     .environmentObject(updater)
                     .onAppear {
-                        Telemetry.shared.trackLaunch()
                         if let dir = Self.launchDirectory {
                             DispatchQueue.main.async {
                                 NotificationCenter.default.post(name: .openDirectory, object: dir)

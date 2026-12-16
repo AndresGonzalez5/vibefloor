@@ -1372,7 +1372,6 @@ struct TerminalContainerView: View {
         tabs.append(tab)
         activeTab = tab
         saveTabSnapshot()
-        Telemetry.shared.track("tab_opened", url: "/tab/terminal", title: "Terminal Tab", data: ["kind": "terminal"])
     }
 
     private func addBrowser() {
@@ -1383,7 +1382,6 @@ struct TerminalContainerView: View {
         tabs.append(tab)
         activeTab = tab
         saveTabSnapshot()
-        Telemetry.shared.track("tab_opened", url: "/tab/browser", title: "Browser Tab", data: ["kind": "browser"])
     }
 
     /// Starts the dev server when the browser asks for it. Attaches to a
@@ -1439,12 +1437,6 @@ struct TerminalContainerView: View {
             cache.removeSurface(for: oldRunID)
         }
         saveTabSnapshot()
-        Telemetry.shared.track(
-            "dev_server_start",
-            url: "/tab/browser",
-            title: "Dev Server",
-            data: ["source": (resolvedDevCommand?.source ?? .configScript).rawValue]
-        )
     }
 
     private func stopRun() {
@@ -1631,7 +1623,6 @@ struct TerminalContainerView: View {
         activeTab = tab
         startFileTreeWatcherIfNeeded()
         saveTabSnapshot()
-        Telemetry.shared.track("tab_opened", url: "/tab/editor", title: "Editor Tab", data: ["kind": "editor"])
     }
 
     private func startFileTreeWatcherIfNeeded() {

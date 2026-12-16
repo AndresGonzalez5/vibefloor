@@ -189,8 +189,6 @@
 
 /* Settings - Advanced */
 "Advanced" = "Erweitert";
-"Usage analytics" = "Nutzungsanalyse";
-"Send anonymous usage data to help improve Factory Floor. We collect: app version, build type, macOS version, locale, and screen resolution. No project names, file contents, or personal data." = "Sende anonyme Nutzungsdaten, um Factory Floor zu verbessern. Wir erfassen: App-Version, Build-Typ, macOS-Version, Sprache und Bildschirmauflösung. Keine Projektnamen, Dateiinhalte oder persönliche Daten.";
 "Bleeding edge" = "Vorabversionen";
 "Receive pre-release builds with the latest features. These may be less stable." = "Vorabversionen mit den neuesten Funktionen erhalten. Diese können weniger stabil sein.";
 "Clear project list" = "Projektliste leeren";
