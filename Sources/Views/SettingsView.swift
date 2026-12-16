@@ -24,7 +24,6 @@ struct SettingsView: View {
     @AppStorage("factoryfloor.symlinkEnv") private var symlinkEnv: Bool = true
     @AppStorage("factoryfloor.confirmQuit") private var confirmQuit: Bool = true
     @AppStorage("factoryfloor.telemetryEnabled") private var telemetryEnabled: Bool = true
-    @AppStorage("factoryfloor.crashReportingEnabled") private var crashReportingEnabled: Bool = true
     @AppStorage("factoryfloor.detailedLogging") private var detailedLogging: Bool = false
     @AppStorage("factoryfloor.quickActionDebug") private var quickActionDebug: Bool = false
     @AppStorage("factoryfloor.bleedingEdge") private var bleedingEdge: Bool = false
@@ -330,12 +329,6 @@ struct SettingsView: View {
                     "Usage analytics",
                     isOn: $telemetryEnabled,
                     description: "Send anonymous usage data to help improve Factory Floor. We collect: app version, build type, macOS version, locale, and screen resolution. No project names, file contents, or personal data."
-                )
-
-                SettingToggle(
-                    "Crash reports",
-                    isOn: $crashReportingEnabled,
-                    description: "Send crash reports and performance data. Requires restart to take effect."
                 )
 
                 Toggle(isOn: $detailedLogging) {
