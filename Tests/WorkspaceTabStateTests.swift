@@ -357,6 +357,15 @@ final class WorkspaceTabStateTests: XCTestCase {
             commandKeyNotification(charactersIgnoringModifiers: "]", modifierFlags: [.command, .shift]),
             .nextTab
         )
+        // What macOS actually reports for ⇧⌘[ / ⇧⌘] on a US layout.
+        XCTAssertEqual(
+            commandKeyNotification(charactersIgnoringModifiers: "{", modifierFlags: [.command, .shift]),
+            .prevTab
+        )
+        XCTAssertEqual(
+            commandKeyNotification(charactersIgnoringModifiers: "}", modifierFlags: [.command, .shift]),
+            .nextTab
+        )
         XCTAssertEqual(
             commandKeyNotification(charactersIgnoringModifiers: "w", modifierFlags: [.command]),
             .closeTerminal
@@ -366,6 +375,7 @@ final class WorkspaceTabStateTests: XCTestCase {
     func testCommandBracketShortcutsIgnoreOptionAndControlChords() {
         XCTAssertNil(commandKeyNotification(charactersIgnoringModifiers: "[", modifierFlags: [.command, .option]))
         XCTAssertNil(commandKeyNotification(charactersIgnoringModifiers: "[", modifierFlags: [.command, .control]))
+        XCTAssertNil(commandKeyNotification(charactersIgnoringModifiers: "{", modifierFlags: [.command, .option, .shift]))
         XCTAssertNil(commandKeyNotification(charactersIgnoringModifiers: "x", modifierFlags: [.command]))
     }
 

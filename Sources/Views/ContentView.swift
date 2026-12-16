@@ -82,8 +82,8 @@ func commandKeyNotification(charactersIgnoringModifiers: String?, modifierFlags:
     switch (charactersIgnoringModifiers, hasShift) {
     case ("[", false): return .prevWorkstream
     case ("]", false): return .nextWorkstream
-    case ("[", true): return .prevTab
-    case ("]", true): return .nextTab
+    case ("[", true), ("{", true): return .prevTab
+    case ("]", true), ("}", true): return .nextTab
     case ("w", false): return .closeTerminal
     default: return nil
     }
