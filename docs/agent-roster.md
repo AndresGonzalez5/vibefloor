@@ -19,7 +19,7 @@ Claude Code hooks (settings.json)
   → ff-hook (shell script, reads stdin JSON + CLAUDE_PROJECT_DIR env var)
   → curl POST http://127.0.0.1:{port}/hook
   → HookEventReceiver (NWListener, Swift)
-  → FF2App.onEvent → HookEventRouter (fan-out) + WorkstreamAgentStateTracker.handle
+  → FF2App.onEvent → WorkstreamAgentStateTracker.handle
   → Sidebar: MainAgentPortrait state ring on the row + WorkstreamAgentRosterView cards
 ```
 
@@ -60,14 +60,10 @@ exist (app not running), the script exits silently.
 ## Multi-workstream routing
 
 There is a **single** HTTP listener shared across all workstreams.
-`FF2App` feeds every event through two consumers:
-
-1. `WorkstreamAgentStateTracker.handle(projectDir:event:)` — resolves the
-   payload's `project_dir` to a workstream UUID via `workstreamLookup`
-   (rebuilt by `ContentView` whenever the project list changes) and updates
-   that workstream's roster.
-2. `HookEventRouter.route(projectDir:event:)` — fan-out for any additional
-   registered handlers (none today; kept for future features).
+`FF2App` feeds every event to `WorkstreamAgentStateTracker.handle(projectDir:event:)`,
+which resolves the payload's `project_dir` to a workstream UUID via
+`workstreamLookup` (rebuilt by `ContentView` whenever the project list changes)
+and updates that workstream's roster.
 
 Unknown `project_dir`s (Claude sessions outside tracked worktrees) are ignored.
 
@@ -81,7 +77,6 @@ worktree paths match.
 |---|---|
 | `Resources/Scripts/ff-hook` | Shell script invoked by Claude Code hooks. Reads stdin JSON, wraps with `CLAUDE_PROJECT_DIR`, POSTs to localhost. |
 | `Sources/PixelAgents/HookEventReceiver.swift` | NWListener singleton. Parses HTTP POST, maps hook events to `AgentEvent`, derives activity strings from tool name + input, attaches `transcript_path` and OpenCode context figures. |
-| `Sources/PixelAgents/HookEventRouter.swift` | Singleton registry routing events by normalized path. |
 | `Sources/PixelAgents/HookInstaller.swift` | Idempotent install/uninstall of hook entries in `~/.claude/settings.json`. |
 | `Sources/PixelAgents/AgentEvent.swift` | Event model: `agentCreated`, `agentRemoved`, `agentStatus`, `agentToolStart`, `agentToolDone`, `agentIdle`, `agentWaiting`, `agentInfo`, `agentSessionSwitched` (new top-level harness session in the same worktree → reset). |
 | `Sources/PixelAgents/TranscriptContextReader.swift` | Extracts context-window usage from Claude Code transcript tails and OpenCode token payloads. |
