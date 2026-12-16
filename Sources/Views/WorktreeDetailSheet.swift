@@ -118,12 +118,14 @@ struct WorktreeDetailSheet: View {
             Button("Remove", role: .destructive) {
                 forceRemove()
             }
+            .keyboardShortcut(.defaultAction)
         } message: {
             Text("This will permanently discard all uncommitted changes and unmerged commits in this worktree.")
         }
         .alert("Discard All Changes", isPresented: $showDiscardConfirm) {
             Button("Cancel", role: .cancel) {}
             Button("Discard", role: .destructive) { discardChanges() }
+                .keyboardShortcut(.defaultAction)
         } message: {
             Text("This will permanently discard all uncommitted changes, including staged files and untracked files.")
         }

@@ -370,6 +370,7 @@ struct SettingsView: View {
             Button("Clear All", role: .destructive) {
                 NotificationCenter.default.post(name: .clearProjects, object: nil)
             }
+            .keyboardShortcut(.defaultAction)
         } message: {
             Text("This will remove all projects and workstreams from the sidebar. No files on disk will be deleted. This cannot be undone.")
         }

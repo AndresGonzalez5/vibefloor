@@ -390,6 +390,7 @@ struct ProjectSidebar: View {
                         deleteProject(id: id)
                     }
                 }
+                .keyboardShortcut(.defaultAction)
             } message: {
                 if let id = projectToDelete, let project = projects.first(where: { $0.id == id }) {
                     Text(String(format: NSLocalizedString("Remove \"%@\" from the list? Files in %@ will not be deleted.", comment: ""), project.name, project.directory))
@@ -406,6 +407,7 @@ struct ProjectSidebar: View {
                 Button("Remove", role: .destructive) {
                     performRemove()
                 }
+                .keyboardShortcut(.defaultAction)
             } message: {
                 Text("Ongoing terminals and Coding Agent sessions will be killed. The worktree and its files will remain on disk.")
             }
@@ -420,6 +422,7 @@ struct ProjectSidebar: View {
                 Button(purgeWarningMessage != nil ? "Purge Anyway" : "Purge", role: .destructive) {
                     performPurge()
                 }
+                .keyboardShortcut(.defaultAction)
             } message: {
                 if let warning = purgeWarningMessage {
                     Text(warning)
@@ -431,7 +434,7 @@ struct ProjectSidebar: View {
                 "Worktree Creation Failed",
                 isPresented: $showWorktreeError
             ) {
-                Button("OK", role: .cancel) {}
+                Button("OK") {}
             } message: {
                 Text("Could not create the git worktree. The branch may already exist, or there may be an ongoing merge or rebase.")
             }
@@ -439,7 +442,7 @@ struct ProjectSidebar: View {
                 "Not a Git Repository",
                 isPresented: $showNotGitRepoError
             ) {
-                Button("OK", role: .cancel) {}
+                Button("OK") {}
             } message: {
                 Text("Workstreams require a git repository. Initialize one with git init or select a different directory.")
             }

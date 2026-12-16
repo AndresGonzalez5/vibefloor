@@ -96,7 +96,7 @@ struct ProjectOverviewView: View {
                                 }
                             }
                             .alert("Pull failed", isPresented: $showPullError, presenting: pullErrorMessage) { _ in
-                                Button("OK", role: .cancel) { }
+                                Button("OK") {}
                             } message: { msg in
                                 Text(msg)
                             }
@@ -367,6 +367,7 @@ struct ProjectOverviewView: View {
         .alert("Prune Worktrees", isPresented: $showingPruneConfirm) {
             Button("Cancel", role: .cancel) {}
             Button("Prune", role: .destructive) { pruneWorktrees() }
+                .keyboardShortcut(.defaultAction)
         } message: {
             Text(String(format: NSLocalizedString(prunableCount == 1 ? "Remove %d clean worktree with no uncommitted changes?" : "Remove %d clean worktrees with no uncommitted changes?", comment: ""), prunableCount))
         }
@@ -384,6 +385,7 @@ struct ProjectOverviewView: View {
             Button(worktreePurgeWarning != nil ? "Purge Anyway" : "Purge", role: .destructive) {
                 performPurgeWorktree()
             }
+            .keyboardShortcut(.defaultAction)
         } message: {
             if let warning = worktreePurgeWarning {
                 Text(warning)
@@ -848,6 +850,7 @@ private struct RepoChangesPopover: View {
                 .alert("Discard All Changes", isPresented: $showDiscardConfirm) {
                     Button("Cancel", role: .cancel) {}
                     Button("Discard", role: .destructive) { discardAll() }
+                        .keyboardShortcut(.defaultAction)
                 } message: {
                     Text("This will permanently discard all uncommitted changes, including staged files and untracked files.")
                 }
