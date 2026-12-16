@@ -276,6 +276,7 @@ struct ChangesView: View {
                     )
                 }
             }
+            .keyboardShortcut(.defaultAction)
         } message: {
             if let file = pendingDelete {
                 if pendingDeleteTrash {
@@ -304,7 +305,7 @@ struct ChangesView: View {
                 set: { if !$0 { saveErrorPath = nil } }
             )
         ) {
-            Button("OK", role: .cancel) {}
+            Button("OK") {}
         } message: {
             if let path = saveErrorPath {
                 Text(String(
@@ -323,7 +324,7 @@ struct ChangesView: View {
                 set: { if !$0 { deleteErrorPath = nil } }
             )
         ) {
-            Button("OK", role: .cancel) {}
+            Button("OK") {}
         } message: {
             if let path = deleteErrorPath {
                 Text(String(

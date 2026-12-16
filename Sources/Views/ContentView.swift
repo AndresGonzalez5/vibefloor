@@ -278,6 +278,7 @@ struct ContentView: View {
                 Button("Remove", role: .destructive) {
                     performRemove()
                 }
+                .keyboardShortcut(.defaultAction)
             } message: {
                 Text("Ongoing terminals and Coding Agent sessions will be killed. The worktree and its files will remain on disk.")
             }
@@ -292,6 +293,7 @@ struct ContentView: View {
                 Button(purgeWarningMessage != nil ? "Purge Anyway" : "Purge", role: .destructive) {
                     performPurge()
                 }
+                .keyboardShortcut(.defaultAction)
             } message: {
                 if let warning = purgeWarningMessage {
                     Text(warning)
