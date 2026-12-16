@@ -186,6 +186,14 @@ final class WorkspaceTabSnapshotTests: XCTestCase {
         XCTAssertEqual(state.activeTab, .agent)
     }
 
+    func testStartupStateOpensOnAgentWithoutSavedState() {
+        let state = startupWorkspaceTabState(snapshot: nil, savedTab: nil)
+
+        // A new workstream opens on the Coding Agent, not on Info.
+        XCTAssertEqual(state.tabs, [.info, .agent, .changes])
+        XCTAssertEqual(state.activeTab, .agent)
+    }
+
     func testStartupStateMigrationInsertsChangesAfterAgent() {
         // A snapshot persisted before the Changes tab existed.
         let terminalID = UUID()

@@ -237,7 +237,7 @@ func startupWorkspaceTabState(snapshot: WorkspaceTabSnapshot?, savedTab: Restora
         terminalCount: 0,
         browserCount: 0,
         editorCount: 0,
-        activeTab: (savedTab ?? .info).workspaceTab(),
+        activeTab: (savedTab ?? .agent).workspaceTab(),
         browserTitles: [:],
         terminalTitles: [:],
         editorFilePaths: [:],
