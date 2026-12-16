@@ -68,6 +68,36 @@ final class GitOperationsTests: XCTestCase {
         XCTAssertNil(GitOperations.mainRepositoryPath(for: subDir.path))
     }
 
+    // MARK: - pickDefaultBranch
+
+    func testPickDefaultBranchCases() {
+        let cases: [(String, String)] = [
+            ("refs/remotes/origin/HEAD refs/remotes/origin/main\nrefs/remotes/origin/development \nrefs/remotes/origin/main \n", "origin/development"),
+            ("refs/heads/development \nrefs/remotes/origin/HEAD refs/remotes/origin/main\n", "development"),
+            ("refs/remotes/origin/HEAD refs/remotes/origin/trunk\nrefs/remotes/origin/main \n", "origin/trunk"),
+            ("refs/remotes/origin/master \nrefs/heads/main \n", "origin/master"),
+            ("refs/heads/main \n", "main"),
+            ("refs/heads/development/old-work \nrefs/heads/main/x \nrefs/heads/master \n", "master"),
+            ("", "HEAD"),
+        ]
+        for (output, expected) in cases {
+            XCTAssertEqual(GitOperations.pickDefaultBranch(forEachRefOutput: output), expected, output)
+        }
+    }
+
+    func testDefaultBranchUncachedPrefersLocalDevelopmentThenMain() throws {
+        let repoDir = tempDir.appendingPathComponent("dev-repo")
+        try FileManager.default.createDirectory(at: repoDir, withIntermediateDirectories: true)
+        git(["init", "-b", "main"], in: repoDir)
+        git(["-c", "user.email=test@test.com", "-c", "user.name=Test",
+             "commit", "--allow-empty", "-m", "init"], in: repoDir)
+        git(["branch", "development"], in: repoDir)
+        XCTAssertEqual(GitOperations.defaultBranchUncached(at: repoDir.path), "development")
+
+        git(["branch", "-D", "development"], in: repoDir)
+        XCTAssertEqual(GitOperations.defaultBranchUncached(at: repoDir.path), "main")
+    }
+
     // MARK: - defaultBranch
 
     func testDefaultBranchReturnsLocalMainWhenNoRemote() throws {
