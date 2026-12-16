@@ -186,6 +186,14 @@ final class WorkspaceTabSnapshotTests: XCTestCase {
         XCTAssertEqual(state.activeTab, .agent)
     }
 
+    func testStartupStateOpensOnAgentWithoutSavedState() {
+        let state = startupWorkspaceTabState(snapshot: nil, savedTab: nil)
+
+        // A new workstream opens on the Coding Agent, not on Info.
+        XCTAssertEqual(state.tabs, [.info, .agent, .changes])
+        XCTAssertEqual(state.activeTab, .agent)
+    }
+
     func testStartupStateMigrationInsertsChangesAfterAgent() {
         // A snapshot persisted before the Changes tab existed.
         let terminalID = UUID()
@@ -249,27 +257,6 @@ final class WorkspaceTabSnapshotTests: XCTestCase {
 
         XCTAssertEqual(state.tabs, [.info, .agent, .changes, .terminal(terminalID)])
         XCTAssertEqual(state.activeTab, .terminal(terminalID))
-    }
-
-    func testShouldAutoFocusAgentOnlyWhenNothingToRestore() {
-        let terminalID = UUID()
-        let snapshot = WorkspaceTabSnapshot(
-            tabs: [.info, .agent, .terminal(terminalID)],
-            terminalCount: 1,
-            browserCount: 0,
-            editorCount: 0,
-            activeTab: .terminal(terminalID),
-            browserTitles: [:],
-            terminalTitles: [:],
-            editorFilePaths: [:],
-            runStarted: false,
-            runStoppedManually: false
-        )
-
-        XCTAssertTrue(shouldAutoFocusAgent(snapshot: nil, savedTab: nil))
-        XCTAssertFalse(shouldAutoFocusAgent(snapshot: snapshot, savedTab: nil))
-        XCTAssertFalse(shouldAutoFocusAgent(snapshot: nil, savedTab: .agent))
-        XCTAssertFalse(shouldAutoFocusAgent(snapshot: snapshot, savedTab: .info))
     }
 
     func testStartupStateMigrationInsertsChangesWhenAgentMissing() {
@@ -357,6 +344,15 @@ final class WorkspaceTabStateTests: XCTestCase {
             commandKeyNotification(charactersIgnoringModifiers: "]", modifierFlags: [.command, .shift]),
             .nextTab
         )
+        // What macOS actually reports for ⇧⌘[ / ⇧⌘] on a US layout.
+        XCTAssertEqual(
+            commandKeyNotification(charactersIgnoringModifiers: "{", modifierFlags: [.command, .shift]),
+            .prevTab
+        )
+        XCTAssertEqual(
+            commandKeyNotification(charactersIgnoringModifiers: "}", modifierFlags: [.command, .shift]),
+            .nextTab
+        )
         XCTAssertEqual(
             commandKeyNotification(charactersIgnoringModifiers: "w", modifierFlags: [.command]),
             .closeTerminal
@@ -366,6 +362,7 @@ final class WorkspaceTabStateTests: XCTestCase {
     func testCommandBracketShortcutsIgnoreOptionAndControlChords() {
         XCTAssertNil(commandKeyNotification(charactersIgnoringModifiers: "[", modifierFlags: [.command, .option]))
         XCTAssertNil(commandKeyNotification(charactersIgnoringModifiers: "[", modifierFlags: [.command, .control]))
+        XCTAssertNil(commandKeyNotification(charactersIgnoringModifiers: "{", modifierFlags: [.command, .option, .shift]))
         XCTAssertNil(commandKeyNotification(charactersIgnoringModifiers: "x", modifierFlags: [.command]))
     }
 

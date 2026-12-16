@@ -237,20 +237,13 @@ func startupWorkspaceTabState(snapshot: WorkspaceTabSnapshot?, savedTab: Restora
         terminalCount: 0,
         browserCount: 0,
         editorCount: 0,
-        activeTab: (savedTab ?? .info).workspaceTab(),
+        activeTab: (savedTab ?? .agent).workspaceTab(),
         browserTitles: [:],
         terminalTitles: [:],
         editorFilePaths: [:],
         runStarted: false,
         runStoppedManually: false
     )
-}
-
-/// Whether selecting a workstream from the sidebar should auto-focus the Coding Agent.
-/// Returns true only when there is no tab state to restore — new workstreams open on
-/// the Coding Agent, previously-visited ones restore their last-active tab.
-func shouldAutoFocusAgent(snapshot: WorkspaceTabSnapshot?, savedTab: RestorableWorkspaceTab?) -> Bool {
-    snapshot == nil && savedTab == nil
 }
 
 func workspaceEnvironmentVariables(
@@ -1372,7 +1365,6 @@ struct TerminalContainerView: View {
         tabs.append(tab)
         activeTab = tab
         saveTabSnapshot()
-        Telemetry.shared.track("tab_opened", url: "/tab/terminal", title: "Terminal Tab", data: ["kind": "terminal"])
     }
 
     private func addBrowser() {
@@ -1383,7 +1375,6 @@ struct TerminalContainerView: View {
         tabs.append(tab)
         activeTab = tab
         saveTabSnapshot()
-        Telemetry.shared.track("tab_opened", url: "/tab/browser", title: "Browser Tab", data: ["kind": "browser"])
     }
 
     /// Starts the dev server when the browser asks for it. Attaches to a
@@ -1439,12 +1430,6 @@ struct TerminalContainerView: View {
             cache.removeSurface(for: oldRunID)
         }
         saveTabSnapshot()
-        Telemetry.shared.track(
-            "dev_server_start",
-            url: "/tab/browser",
-            title: "Dev Server",
-            data: ["source": (resolvedDevCommand?.source ?? .configScript).rawValue]
-        )
     }
 
     private func stopRun() {
@@ -1631,7 +1616,6 @@ struct TerminalContainerView: View {
         activeTab = tab
         startFileTreeWatcherIfNeeded()
         saveTabSnapshot()
-        Telemetry.shared.track("tab_opened", url: "/tab/editor", title: "Editor Tab", data: ["kind": "editor"])
     }
 
     private func startFileTreeWatcherIfNeeded() {

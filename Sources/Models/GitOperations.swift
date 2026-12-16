@@ -180,27 +180,44 @@ enum GitOperations {
     /// Uncached default-branch detection. Prefers `development`, then falls
     /// back to auto-detection.
     static func defaultBranchUncached(at path: String) -> String {
-        // Prefer development branch if it exists (remote then local)
-        for branch in ["origin/development", "development"] {
-            if run(args: ["rev-parse", "--verify", branch], in: path) != nil {
-                return branch
-            }
+        let output = run(args: [
+            "for-each-ref", "--format=%(refname) %(symref)",
+            "refs/remotes/origin/development", "refs/heads/development",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/main", "refs/remotes/origin/master",
+            "refs/heads/main", "refs/heads/master",
+        ], in: path) ?? ""
+        return pickDefaultBranch(forEachRefOutput: output)
+    }
+
+    /// Picks the base branch from `for-each-ref --format='%(refname) %(symref)'`
+    /// output, in this order: development (remote, then local),
+    /// origin's HEAD, origin/main, origin/master, main, master, else "HEAD".
+    /// Lookups are exact: for-each-ref also prints refs *under* a pattern
+    /// (refs/heads/main/x for refs/heads/main), which must not count.
+    static func pickDefaultBranch(forEachRefOutput output: String) -> String {
+        var existingRefs: [String: String] = [:] // refname -> symref target, "" if none
+        for line in output.split(separator: "\n") {
+            let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
+            guard let name = parts.first else { continue }
+            existingRefs[name] = parts.count > 1 ? parts[1] : ""
         }
-        // Try remote HEAD
-        if let ref = run(args: ["symbolic-ref", "refs/remotes/origin/HEAD", "--short"], in: path) {
-            return ref.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        // Check if origin/main or origin/master exist
-        for branch in ["origin/main", "origin/master"] {
-            if run(args: ["rev-parse", "--verify", branch], in: path) != nil {
-                return branch
+        func short(_ ref: String) -> String {
+            for prefix in ["refs/remotes/", "refs/heads/"] where ref.hasPrefix(prefix) {
+                return String(ref.dropFirst(prefix.count))
             }
+            return ref
         }
-        // Fallback to local main/master
-        for branch in ["main", "master"] {
-            if run(args: ["rev-parse", "--verify", branch], in: path) != nil {
-                return branch
-            }
+        for ref in ["refs/remotes/origin/development", "refs/heads/development"] where existingRefs[ref] != nil {
+            return short(ref)
+        }
+        if let target = existingRefs["refs/remotes/origin/HEAD"], !target.isEmpty {
+            return short(target)
+        }
+        for ref in ["refs/remotes/origin/main", "refs/remotes/origin/master", "refs/heads/main", "refs/heads/master"]
+            where existingRefs[ref] != nil
+        {
+            return short(ref)
         }
         return "HEAD"
     }

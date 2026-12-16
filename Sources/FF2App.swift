@@ -2,7 +2,6 @@
 // ABOUTME: Initializes the ghostty terminal engine and presents the main window.
 
 import os
-import Sentry
 import Sparkle
 import SwiftUI
 import UserNotifications
@@ -203,10 +202,9 @@ struct FF2App: App {
         // Must run before ContentView's @StateObject/@AppStorage load.
         SpacesBootstrap.migrateIfNeeded()
 
-        // Start the hook event receiver and wire it to the router and the
-        // sidebar agent-state tracker. `onEvent` is invoked on the main queue.
+        // Start the hook event receiver and wire it to the sidebar
+        // agent-state tracker. `onEvent` is invoked on the main queue.
         HookEventReceiver.shared.onEvent = { projectDir, event in
-            HookEventRouter.shared.route(projectDir: projectDir, event: event)
             MainActor.assumeIsolated {
                 WorkstreamAgentStateTracker.shared.handle(projectDir: projectDir, event: event)
             }
@@ -229,23 +227,6 @@ struct FF2App: App {
             ?? Bundle.main.url(forResource: "factoryfloor-opencode", withExtension: "js")
         {
             OpencodePluginInstaller.install(bundledPath: pluginURL.path)
-        }
-
-        let crashReportingEnabled = UserDefaults.standard.object(forKey: "factoryfloor.crashReportingEnabled") as? Bool ?? true
-        if crashReportingEnabled {
-            SentrySDK.start { options in
-                options.dsn = "https://45310bb703b438b38aee17e84e10d32e@o4511060356956160.ingest.de.sentry.io/4511060370391120"
-                options.enableCrashHandler = true
-                options.enableAppHangTracking = true
-                options.appHangTimeoutInterval = 5
-                options.sendDefaultPii = false
-                options.releaseName = "\(AppConstants.appID)@\(AppConstants.version)"
-                #if DEBUG
-                    options.environment = "development"
-                #else
-                    options.environment = "production"
-                #endif
-            }
         }
 
         guard ghostty_init(UInt(CommandLine.argc), CommandLine.unsafeArgv) == GHOSTTY_SUCCESS else {
@@ -284,7 +265,6 @@ struct FF2App: App {
                 ContentView()
                     .environmentObject(updater)
                     .onAppear {
-                        Telemetry.shared.trackLaunch()
                         if let dir = Self.launchDirectory {
                             DispatchQueue.main.async {
                                 NotificationCenter.default.post(name: .openDirectory, object: dir)

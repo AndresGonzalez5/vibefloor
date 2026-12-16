@@ -82,8 +82,8 @@ func commandKeyNotification(charactersIgnoringModifiers: String?, modifierFlags:
     switch (charactersIgnoringModifiers, hasShift) {
     case ("[", false): return .prevWorkstream
     case ("]", false): return .nextWorkstream
-    case ("[", true): return .prevTab
-    case ("]", true): return .nextTab
+    case ("[", true), ("{", true): return .prevTab
+    case ("]", true), ("}", true): return .nextTab
     case ("w", false): return .closeTerminal
     default: return nil
     }
@@ -351,17 +351,6 @@ struct ContentView: View {
                 if newValue != .settings && newValue != .help {
                     newValue?.save()
                 }
-                // Auto-focus Coding Agent only when there's no restored tab state to honor
-                if case let .workstream(wsID) = newValue,
-                   shouldAutoFocusAgent(
-                       snapshot: surfaceCache.restoreTabSnapshot(for: wsID),
-                       savedTab: WorkspaceStateStore.load(for: wsID)
-                   )
-                {
-                    DispatchQueue.main.async {
-                        NotificationCenter.default.post(name: .focusAgent, object: nil)
-                    }
-                }
                 agentStateTracker.currentSelection = newValue?.workstreamID
             }
             .onChange(of: agentStateTracker.states) { oldStates, newStates in
@@ -485,7 +474,6 @@ struct ContentView: View {
                             worktreePath: worktreePath
                         )
                     }
-                    Telemetry.shared.track("workstream_created", url: "/workstream/create", title: "Workstream Created")
                     return
                 }
             }

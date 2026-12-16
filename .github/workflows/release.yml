@@ -121,21 +121,6 @@ jobs:
             OTHER_CODE_SIGN_FLAGS="--timestamp --options=runtime" \
             build
 
-      - name: Upload debug symbols to Sentry
-        continue-on-error: true
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-        run: |
-          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
-            echo "::warning::SENTRY_AUTH_TOKEN not set, skipping dSYM upload"
-            exit 0
-          fi
-          brew install getsentry/tools/sentry-cli
-          sentry-cli debug-files upload \
-            --org all-tuner-labs \
-            --project factory-floor \
-            build/derived/Build/Products/Release/*.dSYM
-
       - name: Package and sign
         env:
           VERSION: ${{ needs.release-please.outputs.version }}
