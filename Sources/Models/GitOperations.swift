@@ -191,16 +191,16 @@ enum GitOperations {
     }
 
     /// Picks the base branch from `for-each-ref --format='%(refname) %(symref)'`
-    /// output, in the old probe order: development (remote, then local),
+    /// output, in this order: development (remote, then local),
     /// origin's HEAD, origin/main, origin/master, main, master, else "HEAD".
     /// Lookups are exact: for-each-ref also prints refs *under* a pattern
     /// (refs/heads/main/x for refs/heads/main), which must not count.
     static func pickDefaultBranch(forEachRefOutput output: String) -> String {
-        var symrefs: [String: String] = [:] // refname -> symref target, "" if none
+        var existingRefs: [String: String] = [:] // refname -> symref target, "" if none
         for line in output.split(separator: "\n") {
             let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
             guard let name = parts.first else { continue }
-            symrefs[name] = parts.count > 1 ? parts[1] : ""
+            existingRefs[name] = parts.count > 1 ? parts[1] : ""
         }
         func short(_ ref: String) -> String {
             for prefix in ["refs/remotes/", "refs/heads/"] where ref.hasPrefix(prefix) {
@@ -208,14 +208,14 @@ enum GitOperations {
             }
             return ref
         }
-        for ref in ["refs/remotes/origin/development", "refs/heads/development"] where symrefs[ref] != nil {
+        for ref in ["refs/remotes/origin/development", "refs/heads/development"] where existingRefs[ref] != nil {
             return short(ref)
         }
-        if let target = symrefs["refs/remotes/origin/HEAD"], !target.isEmpty {
+        if let target = existingRefs["refs/remotes/origin/HEAD"], !target.isEmpty {
             return short(target)
         }
         for ref in ["refs/remotes/origin/main", "refs/remotes/origin/master", "refs/heads/main", "refs/heads/master"]
-            where symrefs[ref] != nil
+            where existingRefs[ref] != nil
         {
             return short(ref)
         }
