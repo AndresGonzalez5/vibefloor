@@ -202,10 +202,9 @@ struct FF2App: App {
         // Must run before ContentView's @StateObject/@AppStorage load.
         SpacesBootstrap.migrateIfNeeded()
 
-        // Start the hook event receiver and wire it to the router and the
-        // sidebar agent-state tracker. `onEvent` is invoked on the main queue.
+        // Start the hook event receiver and wire it to the sidebar
+        // agent-state tracker. `onEvent` is invoked on the main queue.
         HookEventReceiver.shared.onEvent = { projectDir, event in
-            HookEventRouter.shared.route(projectDir: projectDir, event: event)
             MainActor.assumeIsolated {
                 WorkstreamAgentStateTracker.shared.handle(projectDir: projectDir, event: event)
             }
