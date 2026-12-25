@@ -1,0 +1,27 @@
+# ABOUTME: Composite action that installs a pinned XcodeGen release on macOS runners.
+# ABOUTME: Homebrew has no Intel build, so it would compile XcodeGen from source every run.
+name: Install XcodeGen
+description: Download and install a pinned XcodeGen release with checksum verification
+
+inputs:
+  version:
+    description: XcodeGen version to install (e.g. 2.49.1)
+    required: true
+  sha256:
+    description: SHA-256 of that release's xcodegen.zip
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        SHA256: ${{ inputs.sha256 }}
+      run: |
+        set -euo pipefail
+        archive="${RUNNER_TEMP}/xcodegen.zip"
+        curl -fsSL -o "${archive}" "https://github.com/yonaskolb/XcodeGen/releases/download/${VERSION}/xcodegen.zip"
+        echo "${SHA256}  ${archive}" | shasum -a 256 -c -
+        unzip -q "${archive}" -d "${RUNNER_TEMP}"
+        echo "${RUNNER_TEMP}/xcodegen/bin" >> "$GITHUB_PATH"
