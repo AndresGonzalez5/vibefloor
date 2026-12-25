@@ -86,15 +86,17 @@ jobs:
         run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
 
       # Only this runner's architecture: the default also builds the other Mac
-      # architecture and iOS. project.yml links from the universal slice's path,
-      # so point that name at the one that was built.
+      # architecture and iOS. project.yml links libghostty.a from the universal
+      # slice's path, so point those names at what a native build produces.
       - name: Build Ghostty xcframework
         if: steps.ghostty-cache.outputs.cache-hit != 'true'
         working-directory: ghostty
         run: |
           zig build -Demit-xcframework=true -Demit-macos-app=false -Dxcframework-target=native -Doptimize=ReleaseFast
-          ln -s "macos-$(uname -m)" macos/GhosttyKit.xcframework/macos-arm64_x86_64
-          test -f macos/GhosttyKit.xcframework/macos-arm64_x86_64/libghostty.a
+          cd macos/GhosttyKit.xcframework
+          ln -s "macos-$(uname -m)" macos-arm64_x86_64
+          ln -s libghostty-fat.a macos-arm64_x86_64/libghostty.a
+          test -s macos-arm64_x86_64/libghostty.a
 
       - name: Save Ghostty xcframework
         if: steps.ghostty-cache.outputs.cache-hit != 'true'
