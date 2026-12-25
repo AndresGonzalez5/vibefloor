@@ -4,7 +4,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, ci/runner-probe]
   pull_request:
 
 permissions:
@@ -61,11 +61,13 @@ jobs:
       # contents never change when the pinned commit moves.
       - name: Compute Ghostty cache key
         id: ghostty-key
-        run: echo "key=ghostty-ci-xcode${XCODE_VERSION}-zig${ZIG_VERSION}-$(git -C ghostty rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: echo "key=ghostty-ci-${{ runner.arch }}-xcode${XCODE_VERSION}-zig${ZIG_VERSION}-$(git -C ghostty rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Ghostty xcframework
+      # Saved right after the build below, not at the end of the job, so a
+      # failing test doesn't cost the next run a full Ghostty build.
+      - name: Restore Ghostty xcframework
         id: ghostty-cache
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: |
             ghostty/macos/GhosttyKit.xcframework
@@ -83,11 +85,25 @@ jobs:
         if: steps.ghostty-cache.outputs.cache-hit != 'true'
         run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
 
-      # Universal, because project.yml links from the macos-arm64_x86_64 slice.
+      # Only this runner's architecture: the default also builds the other Mac
+      # architecture and iOS. project.yml links from the universal slice's path,
+      # so point that name at the one that was built.
       - name: Build Ghostty xcframework
         if: steps.ghostty-cache.outputs.cache-hit != 'true'
         working-directory: ghostty
-        run: zig build -Demit-xcframework=true -Demit-macos-app=false -Dxcframework-target=universal -Doptimize=ReleaseFast
+        run: |
+          zig build -Demit-xcframework=true -Demit-macos-app=false -Dxcframework-target=native -Doptimize=ReleaseFast
+          ln -s "macos-$(uname -m)" macos/GhosttyKit.xcframework/macos-arm64_x86_64
+          test -f macos/GhosttyKit.xcframework/macos-arm64_x86_64/libghostty.a
+
+      - name: Save Ghostty xcframework
+        if: steps.ghostty-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            ghostty/macos/GhosttyKit.xcframework
+            ghostty/zig-out/share
+          key: ${{ steps.ghostty-key.outputs.key }}
 
       # dev.sh runs xcodegen and builds the Monaco bundle itself.
       - name: Build
