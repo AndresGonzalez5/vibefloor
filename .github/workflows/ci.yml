@@ -17,19 +17,27 @@ concurrency:
 jobs:
   build-and-test:
     name: Build and test
-    runs-on: macos-15
+    # Intel, because GitHub is short of Apple silicon Macs: macos-15 jobs were
+    # cancelled after 15 minutes in the queue. macos-26 is the arm64 label.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     env:
       ZIG_VERSION: "0.15.2"
+      # Ghostty needs Xcode 26; its own CI uses 26.2 for this release.
+      XCODE_VERSION: "26.2"
     steps:
       - uses: actions/checkout@v6
         with:
           submodules: true
           persist-credentials: false
 
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+
       - name: Log build environment
         run: |
           sw_vers
+          uname -m
           xcodebuild -version
           swift --version
 
@@ -50,7 +58,7 @@ jobs:
       # contents never change when the pinned commit moves.
       - name: Compute Ghostty cache key
         id: ghostty-key
-        run: echo "key=ghostty-ci-macos15-zig${ZIG_VERSION}-$(git -C ghostty rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: echo "key=ghostty-ci-xcode${XCODE_VERSION}-zig${ZIG_VERSION}-$(git -C ghostty rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Cache Ghostty xcframework
         id: ghostty-cache
@@ -66,6 +74,11 @@ jobs:
         uses: ./.github/actions/install-zig
         with:
           version: ${{ env.ZIG_VERSION }}
+
+      # Xcode 26 ships the Metal compiler as a separate download.
+      - name: Install Metal toolchain
+        if: steps.ghostty-cache.outputs.cache-hit != 'true'
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
 
       # Universal, because project.yml links from the macos-arm64_x86_64 slice.
       - name: Build Ghostty xcframework
