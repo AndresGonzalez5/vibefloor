@@ -1,0 +1,96 @@
+# ABOUTME: Builds the app and runs its unit tests on a hosted macOS runner.
+# ABOUTME: Runs on every pull request, drafts included, and on pushes to main.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      ZIG_VERSION: "0.15.2"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Log build environment
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Cache SPM packages
+        uses: actions/cache@v5
+        with:
+          path: ~/Library/Caches/factoryfloor/spm
+          key: spm-ci-${{ hashFiles('project.yml') }}
+          restore-keys: spm-ci-
+
+      # Keyed on the submodule's checked-out commit. hashFiles('ghostty/.git')
+      # would not work: for a submodule that path is a pointer file whose
+      # contents never change when the pinned commit moves.
+      - name: Compute Ghostty cache key
+        id: ghostty-key
+        run: echo "key=ghostty-ci-macos15-zig${ZIG_VERSION}-$(git -C ghostty rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Ghostty xcframework
+        id: ghostty-cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            ghostty/macos/GhosttyKit.xcframework
+            ghostty/zig-out/share
+          key: ${{ steps.ghostty-key.outputs.key }}
+
+      - name: Install Zig
+        if: steps.ghostty-cache.outputs.cache-hit != 'true'
+        uses: ./.github/actions/install-zig
+        with:
+          version: ${{ env.ZIG_VERSION }}
+
+      # Universal, because project.yml links from the macos-arm64_x86_64 slice.
+      - name: Build Ghostty xcframework
+        if: steps.ghostty-cache.outputs.cache-hit != 'true'
+        working-directory: ghostty
+        run: zig build -Demit-xcframework=true -Demit-macos-app=false -Dxcframework-target=universal -Doptimize=ReleaseFast
+
+      # dev.sh runs xcodegen and builds the Monaco bundle itself.
+      - name: Build
+        shell: bash
+        run: |
+          mkdir -p build/ci
+          ./scripts/dev.sh build 2>&1 | tee build/ci/build.log
+
+      - name: Test
+        shell: bash
+        run: ./scripts/dev.sh test 2>&1 | tee build/ci/test.log
+
+      - name: Upload logs and test results
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ci-results
+          path: |
+            build/ci/*.log
+            build/debug/derived/Logs/Test/*.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
