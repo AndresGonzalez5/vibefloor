@@ -1,5 +1,5 @@
-// ABOUTME: Holds a new workstream's first prompt in a private file until its Coding Agent starts.
-// ABOUTME: The launch command claims the file, so the prompt is sent once and stays out of commands and logs.
+// ABOUTME: Holds a new workstream's first prompt in a private file until Claude has taken it.
+// ABOUTME: A launch that fails keeps the file, so the prompt isn't lost, and a taken prompt is never sent again.
 
 import Foundation
 
@@ -10,11 +10,6 @@ enum FirstPromptStore {
 
     static func fileURL(for workstreamID: UUID) -> URL {
         directory.appendingPathComponent(workstreamID.uuidString.lowercased())
-    }
-
-    /// Where the launch moves the file to claim it. Only one launch can win the move.
-    private static func claimedURL(for workstreamID: UUID) -> URL {
-        fileURL(for: workstreamID).appendingPathExtension("sent")
     }
 
     /// Saves the prompt for the workstream's first launch. A blank one saves nothing.
@@ -34,7 +29,6 @@ enum FirstPromptStore {
 
     static func remove(for workstreamID: UUID) {
         try? FileManager.default.removeItem(at: fileURL(for: workstreamID))
-        try? FileManager.default.removeItem(at: claimedURL(for: workstreamID))
     }
 
     /// What goes in the file, or nil for a blank prompt.
@@ -49,21 +43,33 @@ enum FirstPromptStore {
         return trimmed.contains(where: \.isWhitespace) ? trimmed : trimmed + " "
     }
 
-    /// `command` as it should start the agent: with the saved prompt when one
-    /// is waiting, unchanged otherwise.
-    static func launchCommand(_ command: String, for workstreamID: UUID) -> String {
+    // Two signs say that Claude has taken the prompt, and either one deletes the
+    // file: `ff-hook` does it on UserPromptSubmit, and the launch command does it
+    // when the session has a transcript, which Claude writes with its first
+    // prompt. A launch that stops earlier (no `claude`, a crash, quitting at the
+    // trust or login screen) leaves neither, so the next one sends the prompt.
+    //
+    // tmux, Retry and a respawn rerun the same string, so sh does these checks.
+
+    /// The resume command, which first drops a prompt that was already taken.
+    static func resumeCommand(_ command: String, for workstreamID: UUID) -> String {
         guard isPending(for: workstreamID) else { return command }
-        return claimingCommand(command, promptPath: fileURL(for: workstreamID).path, claimedPath: claimedURL(for: workstreamID).path)
+        let transcript = "\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}\"/projects/*/\(workstreamID.uuidString.lowercased()).jsonl"
+        return "taken() { ls \(transcript) >/dev/null 2>&1 && rm -f \(quotedPath(for: workstreamID)); }; "
+            + "taken; \(command)"
     }
 
-    /// POSIX sh that moves the prompt file aside, then runs `command` with its
-    /// text as the last argument. tmux and the app rerun the same string when
-    /// the agent exits; by then the file is gone and `command` runs without it.
-    private static func claimingCommand(_ command: String, promptPath: String, claimedPath: String) -> String {
-        let prompt = CommandBuilder.shellQuote(promptPath)
-        let claimed = CommandBuilder.shellQuote(claimedPath)
-        return "if mv -f \(prompt) \(claimed) 2>/dev/null; "
-            + "then p=$(cat \(claimed)); rm -f \(claimed); \(command) -- \"$p\"; "
+    /// The command for a new session, with the prompt as its last argument
+    /// while the file is there. Runs in the same sh as `resumeCommand`.
+    static func startCommand(_ command: String, for workstreamID: UUID) -> String {
+        guard isPending(for: workstreamID) else { return command }
+        let path = quotedPath(for: workstreamID)
+        return "if p=$(cat \(path) 2>/dev/null); "
+            + "then FF_FIRST_PROMPT=\(path) \(command) -- \"$p\"; s=$?; taken; exit $s; "
             + "else \(command); fi"
+    }
+
+    private static func quotedPath(for workstreamID: UUID) -> String {
+        CommandBuilder.shellQuote(fileURL(for: workstreamID).path)
     }
 }

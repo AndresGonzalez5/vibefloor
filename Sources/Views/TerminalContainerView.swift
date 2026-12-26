@@ -595,8 +595,6 @@ struct TerminalContainerView: View {
 
     private func buildClaudeCommand() -> String? {
         guard let basePath = appEnv.toolStatus.claude.path else { return nil }
-        let sessionID = workstreamID.uuidString.lowercased()
-
         var systemPromptParts: [String] = []
         if !allowOutsideWorktree {
             systemPromptParts.append(SystemPrompts.restrictToWorktreePrompt(worktreePath: workingDirectory))
@@ -606,41 +604,18 @@ struct TerminalContainerView: View {
         }
         let combinedSystemPrompt = systemPromptParts.isEmpty ? nil : systemPromptParts.joined(separator: "\n\n")
 
-        // On resume too, or a restarted agent would drop to the default level.
-        let effortValue = effort?.launchValue(supported: appEnv.toolStatus.claudeEffortLevels)
-
-        var resume = CommandBuilder(basePath)
-        resume.option("--resume", sessionID)
-        if appEnv.toolStatus.claudeSupportsSessionName {
-            resume.option("--name", workstreamName)
-        }
-        if useTmux { resume.flag("--teammate-mode"); resume.arg("tmux") }
-        if bypassPermissions { resume.flag("--dangerously-skip-permissions") }
-        if let effortValue { resume.option("--effort", effortValue) }
-        if let combinedSystemPrompt {
-            resume.option("--append-system-prompt", combinedSystemPrompt)
-        }
-
-        var fresh = CommandBuilder(basePath)
-        fresh.option("--session-id", sessionID)
-        if appEnv.toolStatus.claudeSupportsSessionName {
-            fresh.option("--name", workstreamName)
-        }
-        if useTmux { fresh.flag("--teammate-mode"); fresh.arg("tmux") }
-        if bypassPermissions { fresh.flag("--dangerously-skip-permissions") }
-        if let effortValue { fresh.option("--effort", effortValue) }
-        if let combinedSystemPrompt {
-            fresh.option("--append-system-prompt", combinedSystemPrompt)
-        }
-        // Only a new session gets the first prompt; resuming never does.
-        let start = FirstPromptStore.launchCommand(fresh.command, for: workstreamID)
-
-        let cmd = CommandBuilder.withFallback(
-            resume.command, start,
-            message: "Starting new session..."
+        let launch = ClaudeLaunch(
+            executable: basePath,
+            workstreamID: workstreamID,
+            sessionName: appEnv.toolStatus.claudeSupportsSessionName ? workstreamName : nil,
+            usesTmuxTeammates: useTmux,
+            bypassPermissions: bypassPermissions,
+            effort: effort?.launchValue(supported: appEnv.toolStatus.claudeEffortLevels),
+            systemPrompt: combinedSystemPrompt
         )
+        let cmd = launch.command()
 
-        return wrapAgentCommand(cmd, intermediates: [resume.command, start, cmd], toolPathsClaude: basePath, toolPathsOpencode: nil)
+        return wrapAgentCommand(cmd, intermediates: [launch.resume, launch.start, cmd], toolPathsClaude: basePath, toolPathsOpencode: nil)
     }
 
     private func buildOpencodeCommand() -> String? {

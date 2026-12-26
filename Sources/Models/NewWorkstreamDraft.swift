@@ -25,10 +25,19 @@ func defaultNewWorkstreamProjectID(current: UUID?, projects: [Project]) -> UUID?
     return projects.max { $0.lastAccessedAt < $1.lastAccessedAt }?.id
 }
 
+/// The projects the sheet's menu lists: the current space's, with `ownProjectID`
+/// on top when the sheet opened on a project of another space.
+func newWorkstreamMenuProjectIDs(inSpace: [UUID], ownProjectID: UUID?) -> [UUID] {
+    guard let ownProjectID, !inSpace.contains(ownProjectID) else { return inSpace }
+    return [ownProjectID] + inSpace
+}
+
 struct NewWorkstreamSheetState {
     var isPresented = false
     var draft = NewWorkstreamDraft()
     var error = ""
+    /// The project the sheet opened on. The menu keeps it listed after another is picked.
+    private(set) var openedProjectID: UUID?
 
     /// Cancelled drafts, newest last. In memory only.
     private var kept: [NewWorkstreamDraft] = []
@@ -42,18 +51,19 @@ struct NewWorkstreamSheetState {
     ///   - projectID: the project to start on when no draft brings its own.
     ///   - pinsProject: use `projectID` even over the draft's project, for a
     ///     project's own + button.
-    ///   - availableProjectIDs: the projects the menu lists.
+    ///   - existingProjectIDs: every project, whatever its space. A draft keeps
+    ///     its own project unless that one is gone.
     mutating func open(
         projectID: UUID,
         pinsProject: Bool,
-        availableProjectIDs: [UUID],
+        existingProjectIDs: [UUID],
         bypassPermissions: Bool?,
         defaultHarness: CodingHarness
     ) {
         guard !isPresented else { return }
         if let keptDraft = kept.popLast() {
             draft = keptDraft
-            let draftProjectExists = draft.projectID.map(availableProjectIDs.contains) ?? false
+            let draftProjectExists = draft.projectID.map(existingProjectIDs.contains) ?? false
             if pinsProject || !draftProjectExists { draft.projectID = projectID }
         } else {
             draft = NewWorkstreamDraft(projectID: projectID, harness: defaultHarness)
@@ -97,6 +107,7 @@ struct NewWorkstreamSheetState {
 
     private mutating func present(error: String) {
         self.error = error
+        openedProjectID = draft.projectID
         isPresented = true
         isOnScreen = true
     }

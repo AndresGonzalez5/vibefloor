@@ -12,13 +12,13 @@ final class NewWorkstreamDraftTests: XCTestCase {
         _ state: inout NewWorkstreamSheetState,
         project: UUID,
         pins: Bool = false,
-        available: [UUID]? = nil,
+        existing: [UUID]? = nil,
         bypass: Bool? = nil
     ) {
         state.open(
             projectID: project,
             pinsProject: pins,
-            availableProjectIDs: available ?? [projectA, projectB],
+            existingProjectIDs: existing ?? [projectA, projectB],
             bypassPermissions: bypass,
             defaultHarness: .claudeCode
         )
@@ -76,8 +76,35 @@ final class NewWorkstreamDraftTests: XCTestCase {
         state.draft.prompt = "fix the login bug"
         state.cancel()
 
-        open(&state, project: projectB, available: [projectB])
+        open(&state, project: projectB, existing: [projectB])
         XCTAssertEqual(state.draft.projectID, projectB)
+    }
+
+    /// Escape, switch to a space without project A, then ⌘N.
+    func testDraftFromAnotherSpaceKeepsItsProjectAndTheMenuListsIt() {
+        var state = NewWorkstreamSheetState()
+        open(&state, project: projectA)
+        state.draft.prompt = "fix the login bug"
+        state.cancel()
+
+        open(&state, project: projectB)
+        XCTAssertEqual(state.draft.projectID, projectA)
+        XCTAssertEqual(menu(state, inSpace: [projectB]), [projectA, projectB])
+
+        // Picking another project must not take the first one off the menu.
+        state.draft.projectID = projectB
+        XCTAssertEqual(menu(state, inSpace: [projectB]), [projectA, projectB])
+    }
+
+    func testMenuListsOnlyTheSpacesProjectsOtherwise() {
+        var state = NewWorkstreamSheetState()
+        open(&state, project: projectA)
+
+        XCTAssertEqual(menu(state, inSpace: [projectB, projectA]), [projectB, projectA])
+    }
+
+    private func menu(_ state: NewWorkstreamSheetState, inSpace: [UUID]) -> [UUID] {
+        newWorkstreamMenuProjectIDs(inSpace: inSpace, ownProjectID: state.openedProjectID)
     }
 
     func testCreatingOrClearingDropsTheDraftAndEffortStartsOnHigh() {

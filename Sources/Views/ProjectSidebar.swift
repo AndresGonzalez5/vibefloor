@@ -462,7 +462,7 @@ struct ProjectSidebar: View {
             .sheet(isPresented: $newWorkstream.isPresented, onDismiss: { newWorkstream.didDismiss() }) {
                 NewWorkstreamSheet(
                     draft: $newWorkstream.draft,
-                    projects: newWorkstreamProjects,
+                    projects: newWorkstreamMenuProjects,
                     error: newWorkstream.error,
                     onCreate: { createWorkstream() },
                     onCancel: { newWorkstream.cancel() }
@@ -576,6 +576,14 @@ struct ProjectSidebar: View {
         return ids.compactMap { id in projects.first(where: { $0.id == id }) }
     }
 
+    /// What the sheet's menu lists: a draft from another space keeps its project.
+    private var newWorkstreamMenuProjects: [Project] {
+        newWorkstreamMenuProjectIDs(
+            inSpace: newWorkstreamProjects.map(\.id),
+            ownProjectID: newWorkstream.openedProjectID
+        ).compactMap { id in projects.first(where: { $0.id == id }) }
+    }
+
     /// ⌘N: start in the current project, else the last one used. With no
     /// project to put a workstream in, offer to add one.
     private func addWorkstreamInDefaultProject() {
@@ -605,7 +613,7 @@ struct ProjectSidebar: View {
         newWorkstream.open(
             projectID: projectID,
             pinsProject: pinsProject,
-            availableProjectIDs: newWorkstreamProjects.map(\.id),
+            existingProjectIDs: projects.map(\.id),
             bypassPermissions: bypassPermissions,
             defaultHarness: CodingHarness(rawValue: defaultHarnessRaw) ?? .claudeCode
         )
