@@ -161,9 +161,9 @@ final class FirstPromptStoreTests: XCTestCase {
 
             let label = String(prompt.prefix(40))
             XCTAssertEqual(try calls(), [
-                ["--resume", id],
+                ["--resume", id, "--effort", "xhigh"],
                 ["--session-id", id, "--effort", "xhigh", "--", prompt],
-                ["--resume", id],
+                ["--resume", id, "--effort", "xhigh"],
                 ["--session-id", id, "--effort", "xhigh"],
             ], label, file: file, line: line)
         }
