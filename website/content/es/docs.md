@@ -53,13 +53,13 @@ Haz clic derecho en un proyecto en el sidebar para acceso rápido: **Reveal in F
 
 Un workstream es donde ocurre el trabajo. Cada uno tiene su propio git worktree, branch, terminal, coding agent y navegador. Están completamente aislados entre sí.
 
-**⌘N** crea un nuevo workstream. Entre bastidores:
+**⌘N** crea un nuevo workstream. Elige el proyecto, dile al agente qué debe hacer y elige el esfuerzo (**⌘E** alterna entre Alto y Muy alto). Return lo crea, Shift+Return añade una línea y Escape guarda el borrador para la próxima vez. Si no escribes ninguna tarea, solo se abre el agente. Entre bastidores:
 
 1. Obtiene la última branch por defecto del origin
 2. Crea un git worktree con una branch nueva (con tu branch prefix, por defecto: `ff`)
 3. Hace symlink de `.env` y `.env.local` del repositorio principal (si está habilitado)
 4. Ejecuta el setup script (si está configurado)
-5. Lanza el coding agent
+5. Lanza el coding agent con tu tarea
 
 La interfaz aparece al instante, la creación del worktree ocurre en segundo plano.
 
@@ -148,6 +148,7 @@ Factory Floor prioriza el teclado. Aquí está todo.
 | Atajo | Acción |
 |----------|--------|
 | ⌘N | Nuevo workstream (o proyecto, si no hay ninguno) |
+| ⌘E | Cambiar esfuerzo (en el diálogo de nuevo workstream) |
 | ⌘Shift+N | Nuevo proyecto |
 | ⌘, | Ajustes |
 | ⌘/ | Ayuda |

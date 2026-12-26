@@ -43,7 +43,15 @@ prevent session inheritance from a parent tmux.
 - `claude --resume <sessionID>` (or `--session-id` for a fresh session)
 - `--teammate-mode tmux` if tmux mode is enabled
 - `--dangerously-skip-permissions` if bypass flag is set
+- `--effort <level>` if one was picked for the workstream and the CLI has the flag
 - `CommandBuilder.withFallback()` provides graceful fallback from resume to fresh
+
+The first prompt from the new-workstream sheet waits in
+`~/Library/Caches/factoryfloor/first-prompts/<workstream-id>`
+(`FirstPromptStore`). While that file exists, the fresh command is wrapped so
+that it moves the file aside and passes its text as the last argument. The
+prompt text is never in the command string or the logs, and since tmux and the
+app rerun the same string, the second run finds no file and sends nothing.
 
 ### 2. Setup Script
 

@@ -64,7 +64,6 @@
 "Do you want to save changes to \"%@\"?" = "¿Quieres guardar los cambios en \"%@\"?";
 "Your changes will be lost if you don't save them." = "Los cambios se perderán si no los guardas.";
 "Remove" = "Eliminar";
-"Worktree Creation Failed" = "Error al crear el árbol de trabajo";
 "Could not create the git worktree. The branch may already exist, or there may be an ongoing merge or rebase." = "No se pudo crear el árbol de trabajo git. La rama puede ya existir, o puede haber una fusión o un rebase en curso.";
 "OK" = "Aceptar";
 "Not a Git Repository" = "No es un repositorio Git";
@@ -79,6 +78,13 @@
 "Project" = "Proyecto";
 "Workstream name" = "Nombre del flujo de trabajo";
 "Leave blank for a random name. This becomes the branch and worktree name." = "Déjalo en blanco para usar un nombre aleatorio. Este nombre se usa para la rama y el árbol de trabajo.";
+"What should the agent do?" = "¿Qué debe hacer el agente?";
+"Paste a Slack or Linear link, or describe the task" = "Pega un enlace de Slack o Linear, o describe la tarea";
+"Effort" = "Esfuerzo";
+"High" = "Alto";
+"Extra high" = "Muy alto";
+"Switch effort" = "Cambiar esfuerzo";
+"Name (optional)" = "Nombre (opcional)";
 "That name isn't valid for a git branch." = "Ese nombre no es válido para una rama de git.";
 "A workstream with this name already exists." = "Ya existe un flujo de trabajo con ese nombre.";
 
@@ -205,6 +211,7 @@
 "Available everywhere" = "Disponible en todas partes";
 "Help" = "Ayuda";
 "New workstream or project" = "Nuevo flujo de trabajo o proyecto";
+"Switch effort (New Workstream)" = "Cambiar esfuerzo (Nuevo flujo de trabajo)";
 "New project" = "Nuevo proyecto";
 "Workstream" = "Flujo de trabajo";
 "When a workstream is active" = "Cuando un flujo de trabajo está activo";

@@ -53,13 +53,13 @@ Fes clic dret sobre un projecte al sidebar per accés ràpid: **Reveal in Finder
 
 Un workstream és on passa la feina. Cadascun té el seu propi git worktree, branch, terminal, coding agent, i navegador. Estan completament aïllats entre si.
 
-**⌘N** crea un workstream nou. Entre bastidors:
+**⌘N** crea un workstream nou. Tria el projecte, digues a l'agent què ha de fer i tria l'esforç (**⌘E** alterna entre Alt i Molt alt). Return el crea, Shift+Return afegeix una línia i Escape guarda l'esborrany per a la propera vegada. Si no escrius cap tasca, només s'obre l'agent. Entre bastidors:
 
 1. Descarrega l'última branch per defecte des de l'origin
 2. Crea un git worktree amb una branch nova (amb el prefix de branch configurat, per defecte: `ff`)
 3. Fa symlink de `.env` i `.env.local` des del repositori principal (si està activat)
 4. Executa el setup script (si està configurat)
-5. Llança el coding agent
+5. Llança el coding agent amb la teva tasca
 
 La interfície apareix a l'instant, la creació del worktree passa en segon pla.
 
@@ -148,6 +148,7 @@ Factory Floor prioritza el teclat. Aquí tens tot.
 | Drecera | Acció |
 |----------|--------|
 | ⌘N | Nou workstream (o projecte, si no n'hi ha cap) |
+| ⌘E | Canvia l'esforç (al diàleg de nou workstream) |
 | ⌘Shift+N | Nou projecte |
 | ⌘, | Configuració |
 | ⌘/ | Ajuda |

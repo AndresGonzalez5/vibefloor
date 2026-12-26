@@ -53,13 +53,13 @@ Right-click a project in the sidebar for quick access: **Reveal in Finder**, **O
 
 A workstream is where the work happens. Each one gets its own git worktree, branch, terminal, coding agent, and browser tab. They're completely isolated from each other.
 
-**⌘N** creates a new workstream. Behind the scenes:
+**⌘N** creates a new workstream. Pick the project, tell the agent what to do, and choose its effort (**⌘E** switches between High and Extra high). Return creates it, Shift+Return adds a line, and Escape keeps your draft for next time. An empty task just opens the agent. Behind the scenes:
 
 1. Fetches the latest default branch from origin
 2. Creates a git worktree with a fresh branch (prefixed with your branch prefix, default: `ff`)
 3. Symlinks `.env` and `.env.local` from the main repo (if enabled)
 4. Runs the setup script (if configured)
-5. Launches the coding agent
+5. Launches the coding agent with your task
 
 The UI shows up instantly — worktree creation happens in the background.
 
@@ -154,6 +154,7 @@ Factory Floor is keyboard-first. Here's everything.
 | Shortcut | Action |
 |----------|--------|
 | ⌘N | New workstream (or project, if none exist) |
+| ⌘E | Switch effort (in the New Workstream sheet) |
 | ⌘Shift+N | New project |
 | ⌘, | Settings |
 | ⌘/ | Help |

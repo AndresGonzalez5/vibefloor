@@ -82,11 +82,6 @@ private struct HarnessCard: View {
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
-        // Cards are not focusable — Tab is handled at the sheet level to cycle
-        // selection directly (spec: Tab cycles harness, Enter always creates).
-        // Keeping them non-focusable prevents Enter from activating a card instead
-        // of the default Create button, and keeps focus in the name field.
-        .focusable(false)
         .onHover { isHovering = $0 }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityLabel(Text(harness.displayName))

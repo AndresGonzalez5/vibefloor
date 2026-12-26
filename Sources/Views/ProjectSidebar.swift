@@ -90,15 +90,8 @@ struct ProjectSidebar: View {
     @State private var cachedWorkstreamIndex: [UUID: (Int, Int)] = [:]
     /// Space id → last workstream selected in it. In memory only.
     @State private var lastWorkstreamBySpace: [UUID: UUID] = [:]
-    @State private var showWorktreeError = false
     @State private var showNotGitRepoError = false
-    @State private var showingNewWorkstreamName = false
-    @State private var newWorkstreamName = ""
-    @State private var newWorkstreamError = ""
-    @State private var newWorkstreamPlaceholder = ""
-    @State private var pendingWorkstreamProjectID: UUID?
-    @State private var pendingWorkstreamBypass: Bool?
-    @State private var pendingWorkstreamHarness: CodingHarness = .claudeCode
+    @State private var newWorkstream = NewWorkstreamSheetState()
     @AppStorage("factoryfloor.defaultHarness") private var defaultHarnessRaw: String = CodingHarness.claudeCode.rawValue
 
     private func recomputeSortedIDs() {
@@ -431,14 +424,6 @@ struct ProjectSidebar: View {
                 }
             }
             .alert(
-                "Worktree Creation Failed",
-                isPresented: $showWorktreeError
-            ) {
-                Button("OK") {}
-            } message: {
-                Text("Could not create the git worktree. The branch may already exist, or there may be an ongoing merge or rebase.")
-            }
-            .alert(
                 "Not a Git Repository",
                 isPresented: $showNotGitRepoError
             ) {
@@ -474,35 +459,20 @@ struct ProjectSidebar: View {
                     onCancel: { showingNewProjectName = false }
                 )
             }
-            .sheet(isPresented: $showingNewWorkstreamName) {
+            .sheet(isPresented: $newWorkstream.isPresented, onDismiss: { newWorkstream.didDismiss() }) {
                 NewWorkstreamSheet(
-                    name: $newWorkstreamName,
-                    error: $newWorkstreamError,
-                    projectName: pendingWorkstreamProjectID.flatMap { id in projects.first(where: { $0.id == id })?.name } ?? "",
-                    placeholder: newWorkstreamPlaceholder,
-                    harness: $pendingWorkstreamHarness,
-                    onAdd: { createWorkstream() },
-                    onCancel: {
-                        showingNewWorkstreamName = false
-                        pendingWorkstreamProjectID = nil
-                        pendingWorkstreamBypass = nil
-                        pendingWorkstreamHarness = CodingHarness(rawValue: defaultHarnessRaw) ?? .claudeCode
-                    }
+                    draft: $newWorkstream.draft,
+                    projects: newWorkstreamProjects,
+                    error: newWorkstream.error,
+                    onCreate: { createWorkstream() },
+                    onCancel: { newWorkstream.cancel() }
                 )
             }
             .onReceive(NotificationCenter.default.publisher(for: .addProject)) { _ in
                 showingAddProjectChoice = true
             }
             .onReceive(NotificationCenter.default.publisher(for: .addNew)) { _ in
-                if case let .workstream(wsID) = selection,
-                   let project = projects.first(where: { $0.workstreams.contains(where: { $0.id == wsID }) })
-                {
-                    addWorkstream(for: project.id)
-                } else if case let .project(pid) = selection {
-                    addWorkstream(for: pid)
-                } else {
-                    showingAddProjectChoice = true
-                }
+                addWorkstreamInDefaultProject()
             }
             .onReceive(NotificationCenter.default.publisher(for: .openDirectory)) { notification in
                 guard let directory = notification.object as? String else { return }
@@ -596,52 +566,78 @@ struct ProjectSidebar: View {
     @AppStorage("factoryfloor.bypassPermissions") private var defaultBypass: Bool = false
     @AppStorage("factoryfloor.symlinkEnv") private var symlinkEnv: Bool = true
 
+    /// The projects a new workstream can go in: the current space's, in the
+    /// sidebar's order, plus the selected project if it lives in another space.
+    private var newWorkstreamProjects: [Project] {
+        var ids = cachedActiveIDs + cachedQuietIDs
+        if let current = selectedProjectID(for: selection), !ids.contains(current) {
+            ids.insert(current, at: 0)
+        }
+        return ids.compactMap { id in projects.first(where: { $0.id == id }) }
+    }
+
+    /// ⌘N: start in the current project, else the last one used. With no
+    /// project to put a workstream in, offer to add one.
+    private func addWorkstreamInDefaultProject() {
+        let current = selectedProjectID(for: selection)
+        guard let projectID = defaultNewWorkstreamProjectID(current: current, projects: newWorkstreamProjects) else {
+            showingAddProjectChoice = true
+            return
+        }
+        openNewWorkstreamSheet(for: projectID, pinsProject: false)
+    }
+
     private func addWorkstream(for projectID: UUID, bypassPermissions: Bool? = nil) {
         logger.warning("[FF] addWorkstream called for projectID=\(projectID, privacy: .public)")
-        guard let index = projects.firstIndex(where: { $0.id == projectID }) else {
+        guard let project = projects.first(where: { $0.id == projectID }) else {
             logger.warning("[FF] addWorkstream: project not found")
             return
         }
-        let project = projects[index]
-        logger.warning("[FF] addWorkstream: project=\(project.name, privacy: .public) dir=\(project.directory, privacy: .public)")
-
         guard GitOperations.isGitRepo(at: project.directory) else {
-            logger.warning("[FF] addWorkstream: not a git repo")
+            logger.warning("[FF] addWorkstream: not a git repo dir=\(project.directory, privacy: .public)")
             showNotGitRepoError = true
             return
         }
-        logger.warning("[FF] addWorkstream: is git repo")
+        openNewWorkstreamSheet(for: projectID, pinsProject: true, bypassPermissions: bypassPermissions)
+    }
 
-        let existingNames = Set(project.workstreams.map(\.name))
-        newWorkstreamName = ""
-        newWorkstreamError = ""
-        newWorkstreamPlaceholder = NameGenerator.generate(avoiding: existingNames)
-        pendingWorkstreamProjectID = projectID
-        pendingWorkstreamBypass = bypassPermissions
-        pendingWorkstreamHarness = CodingHarness(rawValue: defaultHarnessRaw) ?? .claudeCode
-        showingNewWorkstreamName = true
+    private func openNewWorkstreamSheet(for projectID: UUID, pinsProject: Bool, bypassPermissions: Bool? = nil) {
+        newWorkstream.open(
+            projectID: projectID,
+            pinsProject: pinsProject,
+            availableProjectIDs: newWorkstreamProjects.map(\.id),
+            bypassPermissions: bypassPermissions,
+            defaultHarness: CodingHarness(rawValue: defaultHarnessRaw) ?? .claudeCode
+        )
     }
 
     private func createWorkstream() {
-        guard let projectID = pendingWorkstreamProjectID else { return }
-        guard let index = projects.firstIndex(where: { $0.id == projectID }) else {
-            showingNewWorkstreamName = false
-            return
-        }
-        let project = projects[index]
+        // Return can reach both the focused field and the Create button.
+        guard newWorkstream.isPresented else { return }
+        let draft = newWorkstream.draft
+        guard let project = projects.first(where: { $0.id == draft.projectID }) else { return }
+        let projectID = project.id
         let existingNames = Set(project.workstreams.map(\.name))
 
-        let typedName = newWorkstreamName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard GitOperations.isGitRepo(at: project.directory) else {
+            newWorkstream.error = NSLocalizedString(
+                "Workstreams require a git repository. Initialize one with git init or select a different directory.",
+                comment: "Error when the chosen project is not a git repository"
+            )
+            return
+        }
+
+        let typedName = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         if !typedName.isEmpty {
             guard GitOperations.isValidBranchName(typedName) else {
-                newWorkstreamError = NSLocalizedString(
+                newWorkstream.error = NSLocalizedString(
                     "That name isn't valid for a git branch.",
                     comment: "Error when the workstream name is not a valid git branch name"
                 )
                 return
             }
             guard !existingNames.contains(typedName) else {
-                newWorkstreamError = NSLocalizedString(
+                newWorkstream.error = NSLocalizedString(
                     "A workstream with this name already exists.",
                     comment: "Error when the workstream name collides with an existing workstream"
                 )
@@ -649,14 +645,30 @@ struct ProjectSidebar: View {
             }
         }
 
-        let bypass = pendingWorkstreamBypass ?? defaultBypass
+        let bypass = draft.bypassPermissions ?? defaultBypass
         let name = typedName.isEmpty ? NameGenerator.generate(avoiding: existingNames) : typedName
         logger.warning("[FF] createWorkstream: \(typedName.isEmpty ? "generated" : "user") name=\(name, privacy: .public)")
 
-        showingNewWorkstreamName = false
-        pendingWorkstreamProjectID = nil
-        pendingWorkstreamBypass = nil
-        let workstream = Workstream(name: name, worktreePath: nil, bypassPermissions: bypass, harness: pendingWorkstreamHarness)
+        let startsClaude = draft.harness == .claudeCode
+        let workstream = Workstream(
+            name: name,
+            worktreePath: nil,
+            bypassPermissions: bypass,
+            harness: draft.harness,
+            effort: startsClaude ? draft.effort : nil
+        )
+        // Saved before anything can start the agent, which reads it at launch.
+        if startsClaude {
+            do {
+                try FirstPromptStore.save(draft.prompt, for: workstream.id)
+            } catch {
+                logger.error("[FF] createWorkstream: could not save the first prompt: \(error.localizedDescription, privacy: .public)")
+                newWorkstream.error = error.localizedDescription
+                return
+            }
+        }
+
+        newWorkstream.submit()
         expandedProjects.insert(projectID)
         NotificationCenter.default.post(
             name: .workstreamCreated,
@@ -693,7 +705,11 @@ struct ProjectSidebar: View {
                         object: nil,
                         userInfo: ["projectID": projectID, "workstreamID": workstreamID]
                     )
-                    showWorktreeError = true
+                    FirstPromptStore.remove(for: workstreamID)
+                    newWorkstream.fail(draft, error: NSLocalizedString(
+                        "Could not create the git worktree. The branch may already exist, or there may be an ongoing merge or rebase.",
+                        comment: "Error in the new-workstream sheet when git could not create the worktree"
+                    ))
                 }
             }
         }
@@ -1452,118 +1468,6 @@ private struct AddProjectChoiceSheet: View {
         }
         .padding(20)
         .frame(width: 380)
-    }
-}
-
-private struct NewWorkstreamSheet: View {
-    @Binding var name: String
-    @Binding var error: String
-    let projectName: String
-    let placeholder: String
-    @Binding var harness: CodingHarness
-    let onAdd: () -> Void
-    let onCancel: () -> Void
-
-    @FocusState private var isFocused: Bool
-    @State private var tabMonitor: Any?
-
-    var body: some View {
-        VStack(spacing: 18) {
-            Text("New Workstream")
-                .font(.headline)
-
-            Divider()
-                .opacity(0.35)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Project")
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .foregroundStyle(.secondary)
-                Text(projectName)
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(.tertiary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 4) {
-                    Text("Workstream name")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                        .foregroundStyle(.secondary)
-                    Image(systemName: "info.circle")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .help(Text("Leave blank for a random name. This becomes the branch and worktree name."))
-                        .accessibilityLabel(Text("More info"))
-                }
-                TextField("", text: $name, prompt: Text(placeholder).font(.system(.body, design: .monospaced)).foregroundStyle(.tertiary))
-                    .textFieldStyle(.roundedBorder)
-                    .focused($isFocused)
-                    .onSubmit { onAdd() }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Coding Agent")
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .foregroundStyle(.secondary)
-                HarnessPicker(selection: $harness)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if !error.isEmpty {
-                Text(error)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            HStack {
-                Button("Cancel", action: onCancel)
-                    .keyboardShortcut(.cancelAction)
-                Spacer()
-                Button("Create", action: onAdd)
-                    .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
-            }
-        }
-        .padding(20)
-        .frame(width: 400)
-        .onAppear {
-            isFocused = true
-            installTabMonitor()
-        }
-        .onDisappear { removeTabMonitor() }
-    }
-
-    private func installTabMonitor() {
-        guard tabMonitor == nil else { return }
-        tabMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            guard event.keyCode == 48,
-                  !event.modifierFlags.contains(.command),
-                  !event.modifierFlags.contains(.control),
-                  !event.modifierFlags.contains(.option) else {
-                return event
-            }
-            let forward = !event.modifierFlags.contains(.shift)
-            let all = CodingHarness.allCases
-            if let idx = all.firstIndex(of: self.harness) {
-                let next = (idx + (forward ? 1 : -1) + all.count) % all.count
-                self.harness = all[next]
-                self.isFocused = true
-            }
-            return nil
-        }
-    }
-
-    private func removeTabMonitor() {
-        if let monitor = tabMonitor {
-            NSEvent.removeMonitor(monitor)
-            tabMonitor = nil
-        }
     }
 }
 

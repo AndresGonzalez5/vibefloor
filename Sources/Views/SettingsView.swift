@@ -517,6 +517,7 @@ struct ToolStatus {
     var claude: BinaryStatus = .notFound
     var claudeVersion: String?
     var claudeSupportsSessionName: Bool = false
+    var claudeEffortLevels: Set<ClaudeEffort> = []
     var opencode: BinaryStatus = .notFound
     var opencodeVersion: String?
     var gh: BinaryStatus = .notFound
@@ -544,7 +545,9 @@ struct ToolStatus {
         status.claude = findBinary("claude")
         if let path = status.claude.path {
             status.claudeVersion = runForVersion(path, args: ["--version"])
-            status.claudeSupportsSessionName = helpContainsFlag(path, flag: "--name")
+            let help = helpText(path)
+            status.claudeSupportsSessionName = help.contains("--name")
+            status.claudeEffortLevels = ClaudeEffort.supportedLevels(inHelp: help)
         }
 
         status.opencode = findBinary("opencode")
@@ -579,9 +582,8 @@ struct ToolStatus {
         return trimmed.components(separatedBy: .newlines).first?.trimmingCharacters(in: .whitespaces)
     }
 
-    private static func helpContainsFlag(_ path: String, flag: String) -> Bool {
-        guard let output = runCommand(path, args: ["--help"], includeStderr: true) else { return false }
-        return output.contains(flag)
+    private static func helpText(_ path: String) -> String {
+        runCommand(path, args: ["--help"], includeStderr: true) ?? ""
     }
 
     private static func checkGhAuth(_ ghPath: String) -> String? {

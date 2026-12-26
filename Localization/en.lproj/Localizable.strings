@@ -64,7 +64,6 @@
 "Do you want to save changes to \"%@\"?" = "Do you want to save changes to \"%@\"?";
 "Your changes will be lost if you don't save them." = "Your changes will be lost if you don't save them.";
 "Remove" = "Remove";
-"Worktree Creation Failed" = "Worktree Creation Failed";
 "Could not create the git worktree. The branch may already exist, or there may be an ongoing merge or rebase." = "Could not create the git worktree. The branch may already exist, or there may be an ongoing merge or rebase.";
 "OK" = "OK";
 "Not a Git Repository" = "Not a Git Repository";
@@ -79,6 +78,13 @@
 "Project" = "Project";
 "Workstream name" = "Workstream name";
 "Leave blank for a random name. This becomes the branch and worktree name." = "Leave blank for a random name. This becomes the branch and worktree name.";
+"What should the agent do?" = "What should the agent do?";
+"Paste a Slack or Linear link, or describe the task" = "Paste a Slack or Linear link, or describe the task";
+"Effort" = "Effort";
+"High" = "High";
+"Extra high" = "Extra high";
+"Switch effort" = "Switch effort";
+"Name (optional)" = "Name (optional)";
 "That name isn't valid for a git branch." = "That name isn't valid for a git branch.";
 "A workstream with this name already exists." = "A workstream with this name already exists.";
 
@@ -205,6 +211,7 @@
 "Available everywhere" = "Available everywhere";
 "Help" = "Help";
 "New workstream or project" = "New workstream or project";
+"Switch effort (New Workstream)" = "Switch effort (New Workstream)";
 "New project" = "New project";
 "Workstream" = "Workstream";
 "When a workstream is active" = "When a workstream is active";

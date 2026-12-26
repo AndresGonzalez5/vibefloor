@@ -53,13 +53,13 @@ Högerklicka på ett projekt i sidebar för snabb åtkomst: **Visa i Finder**, *
 
 En workstream är där arbetet sker. Varje workstream får sin egen git worktree, branch, terminal, coding agent och browser tab. De är helt isolerade från varandra.
 
-**⌘N** skapar en ny workstream. Bakom kulisserna:
+**⌘N** skapar en ny workstream. Välj projekt, berätta för agenten vad den ska göra och välj insats (**⌘E** växlar mellan Hög och Extra hög). Return skapar den, Shift+Return lägger till en rad och Escape sparar utkastet till nästa gång. Utan uppgift öppnas bara agenten. Bakom kulisserna:
 
 1. Hämtar senaste default branch från origin
 2. Skapar en git worktree med en ny branch (med ditt branch-prefix, standard: `ff`)
 3. Symlinks `.env` och `.env.local` från huvudrepot (om aktiverat)
 4. Kör setup-scriptet (om konfigurerat)
-5. Startar coding agent
+5. Startar coding agent med din uppgift
 
 Gränssnittet dyker upp direkt, worktree-skapandet sker i bakgrunden.
 
@@ -148,6 +148,7 @@ Factory Floor är tangentbord-först. Här är allt.
 | Genväg | Åtgärd |
 |----------|--------|
 | ⌘N | Ny workstream (eller projekt, om inga finns) |
+| ⌘E | Byt insats (i dialogen för ny workstream) |
 | ⌘Shift+N | Nytt projekt |
 | ⌘, | Inställningar |
 | ⌘/ | Hjälp |

@@ -314,6 +314,7 @@ struct TerminalContainerView: View {
     let workstreamLabel: String
     let bypassPermissions: Bool
     var harness: CodingHarness = .claudeCode
+    let effort: ClaudeEffort?
     let isActive: Bool
 
     @EnvironmentObject var surfaceCache: TerminalSurfaceCache
@@ -381,6 +382,7 @@ struct TerminalContainerView: View {
         workstreamLabel: String? = nil,
         bypassPermissions: Bool,
         harness: CodingHarness = .claudeCode,
+        effort: ClaudeEffort? = nil,
         isActive: Bool,
         scriptConfig: ScriptConfig = .empty,
         initialTabState: WorkspaceTabSnapshot = startupWorkspaceTabState(snapshot: nil, savedTab: nil)
@@ -393,6 +395,7 @@ struct TerminalContainerView: View {
         self.workstreamLabel = workstreamLabel ?? workstreamName
         self.bypassPermissions = bypassPermissions
         self.harness = harness
+        self.effort = effort
         self.isActive = isActive
         _activeTab = State(initialValue: initialTabState.activeTab)
         _tabs = State(initialValue: initialTabState.tabs)
@@ -603,6 +606,9 @@ struct TerminalContainerView: View {
         }
         let combinedSystemPrompt = systemPromptParts.isEmpty ? nil : systemPromptParts.joined(separator: "\n\n")
 
+        // On resume too, or a restarted agent would drop to the default level.
+        let effortValue = effort?.launchValue(supported: appEnv.toolStatus.claudeEffortLevels)
+
         var resume = CommandBuilder(basePath)
         resume.option("--resume", sessionID)
         if appEnv.toolStatus.claudeSupportsSessionName {
@@ -610,6 +616,7 @@ struct TerminalContainerView: View {
         }
         if useTmux { resume.flag("--teammate-mode"); resume.arg("tmux") }
         if bypassPermissions { resume.flag("--dangerously-skip-permissions") }
+        if let effortValue { resume.option("--effort", effortValue) }
         if let combinedSystemPrompt {
             resume.option("--append-system-prompt", combinedSystemPrompt)
         }
@@ -621,16 +628,19 @@ struct TerminalContainerView: View {
         }
         if useTmux { fresh.flag("--teammate-mode"); fresh.arg("tmux") }
         if bypassPermissions { fresh.flag("--dangerously-skip-permissions") }
+        if let effortValue { fresh.option("--effort", effortValue) }
         if let combinedSystemPrompt {
             fresh.option("--append-system-prompt", combinedSystemPrompt)
         }
+        // Only a new session gets the first prompt; resuming never does.
+        let start = FirstPromptStore.launchCommand(fresh.command, for: workstreamID)
 
         let cmd = CommandBuilder.withFallback(
-            resume.command, fresh.command,
+            resume.command, start,
             message: "Starting new session..."
         )
 
-        return wrapAgentCommand(cmd, intermediates: [resume.command, fresh.command, cmd], toolPathsClaude: basePath, toolPathsOpencode: nil)
+        return wrapAgentCommand(cmd, intermediates: [resume.command, start, cmd], toolPathsClaude: basePath, toolPathsOpencode: nil)
     }
 
     private func buildOpencodeCommand() -> String? {
@@ -2972,6 +2982,7 @@ final class TerminalSurfaceCache: ObservableObject {
     func removeWorkstreamSurfaces(for workstreamID: UUID) {
         tabSnapshots.removeValue(forKey: workstreamID)
         RunStateStore.remove(for: workstreamID)
+        FirstPromptStore.remove(for: workstreamID)
         if let runner = quickActionRunners.removeValue(forKey: workstreamID) {
             runner.cancel()
         }
