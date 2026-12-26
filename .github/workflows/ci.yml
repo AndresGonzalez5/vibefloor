@@ -1,0 +1,130 @@
+# ABOUTME: Builds the app and runs its unit tests on a hosted macOS runner.
+# ABOUTME: Runs on every pull request, drafts included, and on pushes to main.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-and-test:
+    name: Build and test
+    # Intel, because GitHub is short of Apple silicon Macs: macos-15 jobs were
+    # cancelled after 15 minutes in the queue. macos-26 is the arm64 label.
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    env:
+      ZIG_VERSION: "0.15.2"
+      # Ghostty needs Xcode 26; its own CI uses 26.2 for this release.
+      XCODE_VERSION: "26.2"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+
+      - name: Log build environment
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        uses: ./.github/actions/install-xcodegen
+        with:
+          version: 2.49.1
+          sha256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Cache SPM packages
+        uses: actions/cache@v5
+        with:
+          path: ~/Library/Caches/factoryfloor/spm
+          key: spm-ci-${{ hashFiles('project.yml') }}
+          restore-keys: spm-ci-
+
+      # Keyed on the submodule's checked-out commit. hashFiles('ghostty/.git')
+      # would not work: for a submodule that path is a pointer file whose
+      # contents never change when the pinned commit moves.
+      - name: Compute Ghostty cache key
+        id: ghostty-key
+        run: echo "key=ghostty-ci-${{ runner.arch }}-xcode${XCODE_VERSION}-zig${ZIG_VERSION}-$(git -C ghostty rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Saved right after the build below, not at the end of the job, so a
+      # failing test doesn't cost the next run a full Ghostty build.
+      - name: Restore Ghostty xcframework
+        id: ghostty-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            ghostty/macos/GhosttyKit.xcframework
+            ghostty/zig-out/share
+          key: ${{ steps.ghostty-key.outputs.key }}
+
+      - name: Install Zig
+        if: steps.ghostty-cache.outputs.cache-hit != 'true'
+        uses: ./.github/actions/install-zig
+        with:
+          version: ${{ env.ZIG_VERSION }}
+
+      # Xcode 26 ships the Metal compiler as a separate download.
+      - name: Install Metal toolchain
+        if: steps.ghostty-cache.outputs.cache-hit != 'true'
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
+
+      # Only this runner's architecture: the default also builds the other Mac
+      # architecture and iOS. project.yml links libghostty.a from the universal
+      # slice's path, so point those names at what a native build produces.
+      - name: Build Ghostty xcframework
+        if: steps.ghostty-cache.outputs.cache-hit != 'true'
+        working-directory: ghostty
+        run: |
+          zig build -Demit-xcframework=true -Demit-macos-app=false -Dxcframework-target=native -Doptimize=ReleaseFast
+          cd macos/GhosttyKit.xcframework
+          ln -s "macos-$(uname -m)" macos-arm64_x86_64
+          ln -s libghostty-fat.a macos-arm64_x86_64/libghostty.a
+          test -s macos-arm64_x86_64/libghostty.a
+
+      - name: Save Ghostty xcframework
+        if: steps.ghostty-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            ghostty/macos/GhosttyKit.xcframework
+            ghostty/zig-out/share
+          key: ${{ steps.ghostty-key.outputs.key }}
+
+      # dev.sh runs xcodegen and builds the Monaco bundle itself.
+      - name: Build
+        shell: bash
+        run: |
+          mkdir -p build/ci
+          ./scripts/dev.sh build 2>&1 | tee build/ci/build.log
+
+      - name: Test
+        shell: bash
+        run: ./scripts/dev.sh test 2>&1 | tee build/ci/test.log
+
+      - name: Upload logs and test results
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ci-results
+          path: |
+            build/ci/*.log
+            build/debug/derived/Logs/Test/*.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
