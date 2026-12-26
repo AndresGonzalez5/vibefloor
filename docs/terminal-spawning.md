@@ -44,9 +44,10 @@ constructs the command:
 - `claude --resume <sessionID>` (or `--session-id` for a fresh session)
 - `--teammate-mode tmux` if tmux mode is enabled
 - `--dangerously-skip-permissions` if bypass flag is set
-- `--effort <level>` on a fresh session only, if one was picked for the
-  workstream and the CLI has the flag. A resumed session gets none, so a level
-  chosen with `/effort` is not undone.
+- `--effort <level>` if one was picked for the workstream and the CLI has the
+  flag. Claude forgets it when a session closes, so a resumed session gets it
+  again, unless its transcript shows `/effort` or `/model`: those save the level
+  in Claude's own settings, and the flag would undo it.
 - `CommandBuilder.withFallback()` provides graceful fallback from resume to fresh
 
 The first prompt from the new-workstream sheet waits in

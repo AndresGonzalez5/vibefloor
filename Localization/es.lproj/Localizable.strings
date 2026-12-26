@@ -81,8 +81,11 @@
 "What should the agent do?" = "¿Qué debe hacer el agente?";
 "Paste a Slack or Linear link, or describe the task" = "Pega un enlace de Slack o Linear, o describe la tarea";
 "Effort" = "Esfuerzo";
+"Low" = "Bajo";
+"Medium" = "Medio";
 "High" = "Alto";
 "Extra high" = "Muy alto";
+"Max" = "Máximo";
 "Switch effort" = "Cambiar esfuerzo";
 "Name (optional)" = "Nombre (opcional)";
 "That name isn't valid for a git branch." = "Ese nombre no es válido para una rama de git.";
@@ -458,6 +461,8 @@
 "OpenCode" = "OpenCode";
 "Default coding agent" = "Agente de codificación predeterminado";
 "Used when creating new workstreams. Each workstream can override this choice." = "Se usa al crear nuevos flujos de trabajo. Cada flujo de trabajo puede anular esta opción.";
+"Default effort" = "Esfuerzo por defecto";
+"The level new Claude Code workstreams start on. In the New Workstream sheet, ⌘E moves through all of them from here." = "El nivel con el que empiezan los nuevos flujos de trabajo de Claude Code. En el diálogo de nuevo flujo de trabajo, ⌘E recorre todos los niveles desde este.";
 "Prompts" = "Indicaciones";
 "1–9 types it · ↩ sends · esc closes" = "1–9 la escribe · ↩ la envía · esc cierra";
 "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams. Only applies to %@." = "Habilita la coordinación experimental multiagente. Los agentes pueden crear compañeros de equipo, delegar tareas y colaborar entre flujos de trabajo. Solo se aplica a %@.";

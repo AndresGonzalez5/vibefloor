@@ -58,7 +58,8 @@ struct NewWorkstreamSheetState {
         pinsProject: Bool,
         existingProjectIDs: [UUID],
         bypassPermissions: Bool?,
-        defaultHarness: CodingHarness
+        defaultHarness: CodingHarness,
+        defaultEffort: ClaudeEffort
     ) {
         guard !isPresented else { return }
         if let keptDraft = kept.popLast() {
@@ -66,7 +67,7 @@ struct NewWorkstreamSheetState {
             let draftProjectExists = draft.projectID.map(existingProjectIDs.contains) ?? false
             if pinsProject || !draftProjectExists { draft.projectID = projectID }
         } else {
-            draft = NewWorkstreamDraft(projectID: projectID, harness: defaultHarness)
+            draft = NewWorkstreamDraft(projectID: projectID, effort: defaultEffort, harness: defaultHarness)
         }
         // Permissions come from the button that opened the sheet, never from an
         // older draft: the sheet doesn't show them.

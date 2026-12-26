@@ -54,8 +54,7 @@ enum FirstPromptStore {
     /// The resume command, which first drops a prompt that was already taken.
     static func resumeCommand(_ command: String, for workstreamID: UUID) -> String {
         guard isPending(for: workstreamID) else { return command }
-        let transcript = "\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}\"/projects/*/\(workstreamID.uuidString.lowercased()).jsonl"
-        return "taken() { ls \(transcript) >/dev/null 2>&1 && rm -f \(quotedPath(for: workstreamID)); }; "
+        return "taken() { ls \(ClaudeLaunch.transcript(of: workstreamID)) >/dev/null 2>&1 && rm -f \(quotedPath(for: workstreamID)); }; "
             + "taken; \(command)"
     }
 

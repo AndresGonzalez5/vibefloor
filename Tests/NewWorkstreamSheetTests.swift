@@ -134,14 +134,29 @@ final class NewWorkstreamSheetTests: XCTestCase {
         XCTAssertEqual(model.draft.harness, .claudeCode)
     }
 
-    func testCommandESwitchesEffortFromThePrompt() throws {
+    func testCommandECyclesThroughEveryEffortFromThePrompt() throws {
         let model = Model()
         let window = show(model)
 
-        try press("e", keyCode: 14, modifiers: .command, in: window)
-        XCTAssertEqual(model.draft.effort, .extraHigh)
-        try press("e", keyCode: 14, modifiers: .command, in: window)
-        XCTAssertEqual(model.draft.effort, .high)
+        for expected in [ClaudeEffort.extraHigh, .max, .low, .medium, .high] {
+            try press("e", keyCode: 14, modifiers: .command, in: window)
+            XCTAssertEqual(model.draft.effort, expected)
+        }
+    }
+
+    /// The sheet is 460 wide with 20 of padding, and ⌘E sits after the picker.
+    func testEveryEffortNameFitsInEachLanguage() throws {
+        for language in ["en", "es", "ca", "de", "sv"] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))
+            let bundle = try XCTUnwrap(Bundle(path: path))
+            let names = ["Low", "Medium", "High", "Extra high", "Max"].map {
+                bundle.localizedString(forKey: $0, value: "missing", table: nil)
+            }
+            XCTAssertFalse(names.contains("missing"), language)
+
+            let picker = NSSegmentedControl(labels: names, trackingMode: .selectOne, target: nil, action: nil)
+            XCTAssertLessThan(picker.fittingSize.width, 385, language)
+        }
     }
 
     func testEscapeCancelsAndLeavesTheTextInTheDraft() throws {

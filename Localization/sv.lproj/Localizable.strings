@@ -81,8 +81,11 @@
 "What should the agent do?" = "Vad ska agenten göra?";
 "Paste a Slack or Linear link, or describe the task" = "Klistra in en Slack- eller Linear-länk, eller beskriv uppgiften";
 "Effort" = "Insats";
+"Low" = "Låg";
+"Medium" = "Medel";
 "High" = "Hög";
 "Extra high" = "Extra hög";
+"Max" = "Max";
 "Switch effort" = "Byt insats";
 "Name (optional)" = "Namn (valfritt)";
 "That name isn't valid for a git branch." = "Namnet är inte giltigt som git-gren.";
@@ -458,6 +461,8 @@
 "OpenCode" = "OpenCode";
 "Default coding agent" = "Standardkodningsagent";
 "Used when creating new workstreams. Each workstream can override this choice." = "Används när nya arbetsflöden skapas. Varje arbetsflöde kan åsidosätta detta val.";
+"Default effort" = "Standardinsats";
+"The level new Claude Code workstreams start on. In the New Workstream sheet, ⌘E moves through all of them from here." = "Nivån som nya Claude Code-arbetsflöden startar på. I dialogen för nytt arbetsflöde går ⌘E igenom alla nivåer härifrån.";
 "Prompts" = "Prompter";
 "1–9 types it · ↩ sends · esc closes" = "1–9 skriver in den · ↩ skickar · esc stänger";
 "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams. Only applies to %@." = "Aktiverar experimentell samordning mellan flera agenter. Agenter kan skapa lagkamrater, delegera uppgifter och samarbeta över arbetsflöden. Gäller endast %@.";

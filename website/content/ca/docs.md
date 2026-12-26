@@ -53,7 +53,7 @@ Fes clic dret sobre un projecte al sidebar per accés ràpid: **Reveal in Finder
 
 Un workstream és on passa la feina. Cadascun té el seu propi git worktree, branch, terminal, coding agent, i navegador. Estan completament aïllats entre si.
 
-**⌘N** crea un workstream nou. Tria el projecte, digues a l'agent què ha de fer i tria l'esforç (**⌘E** alterna entre Alt i Molt alt). Return el crea, Shift+Return afegeix una línia i Escape guarda l'esborrany per a la propera vegada. Si no escrius cap tasca, només s'obre l'agent. Entre bastidors:
+**⌘N** crea un workstream nou. Tria el projecte, digues a l'agent què ha de fer i tria l'esforç (**⌘E** passa al nivell següent, de Baix a Màxim, i torna a començar). Return el crea, Shift+Return afegeix una línia i Escape guarda l'esborrany per a la propera vegada. Si no escrius cap tasca, només s'obre l'agent. Entre bastidors:
 
 1. Descarrega l'última branch per defecte des de l'origin
 2. Crea un git worktree amb una branch nova (amb el prefix de branch configurat, per defecte: `ff`)
@@ -88,6 +88,7 @@ El Coding Agent tab executa [Claude Code](https://docs.anthropic.com/en/docs/cla
 
 #### Configuració de l'agent {#agent-settings}
 
+- **Default effort** — el nivell amb què comencen els workstreams nous de Claude Code. És Alt si no el canvies.
 - **Bypass permission prompts** — salta els diàlegs de confirmació. Útil si confies en el teu agent (i vius perillosament).
 - **Tmux mode** — embolcalla les sessions de l'agent en tmux perquè sobrevisquin als reinicis de l'app. Requereix tmux.
 - **Auto-rename branch** — permet que l'agent canviï el nom de la branch per coincidir amb la tasca.

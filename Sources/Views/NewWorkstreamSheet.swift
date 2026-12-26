@@ -1,5 +1,5 @@
 // ABOUTME: Sheet for creating a workstream: project, first prompt, effort, name and Coding Agent.
-// ABOUTME: Return creates, Shift+Return adds a line, ⌘E switches effort, Escape keeps the draft.
+// ABOUTME: Return creates, Shift+Return adds a line, ⌘E moves to the next effort level, Escape keeps the draft.
 
 import SwiftUI
 
@@ -32,7 +32,7 @@ struct NewWorkstreamSheet: View {
             // OpenCode takes neither a first prompt nor an effort level here.
             if draft.harness == .claudeCode {
                 field("What should the agent do?") { promptField }
-                effortRow
+                field("Effort") { effortRow }
             }
 
             nameField
@@ -91,20 +91,9 @@ struct NewWorkstreamSheet: View {
 
     private var effortRow: some View {
         HStack(spacing: 8) {
-            Text("Effort")
-                .font(.caption)
-                .fontWeight(.medium)
-                .foregroundStyle(.secondary)
-            Picker("Effort", selection: $draft.effort) {
-                ForEach(ClaudeEffort.allCases, id: \.self) { effort in
-                    Text(verbatim: effort.displayName).tag(effort)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .fixedSize()
+            EffortPicker(selection: $draft.effort)
             Button {
-                draft.effort = draft.effort.toggled
+                draft.effort = draft.effort.next
             } label: {
                 Text(verbatim: "\u{2318}E")
                     .font(.system(size: 11, design: .monospaced))
@@ -114,7 +103,6 @@ struct NewWorkstreamSheet: View {
             .keyboardShortcut("e", modifiers: .command)
             .help(Text("Switch effort"))
             .accessibilityLabel(Text("Switch effort"))
-            Spacer()
         }
     }
 

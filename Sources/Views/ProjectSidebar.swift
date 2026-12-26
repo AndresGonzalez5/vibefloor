@@ -93,6 +93,7 @@ struct ProjectSidebar: View {
     @State private var showNotGitRepoError = false
     @State private var newWorkstream = NewWorkstreamSheetState()
     @AppStorage("factoryfloor.defaultHarness") private var defaultHarnessRaw: String = CodingHarness.claudeCode.rawValue
+    @AppStorage(ClaudeEffort.defaultStorageKey) private var defaultEffortRaw: String = ""
 
     private func recomputeSortedIDs() {
         guard let space = UUID(uuidString: currentSpaceID) else {
@@ -615,7 +616,8 @@ struct ProjectSidebar: View {
             pinsProject: pinsProject,
             existingProjectIDs: projects.map(\.id),
             bypassPermissions: bypassPermissions,
-            defaultHarness: CodingHarness(rawValue: defaultHarnessRaw) ?? .claudeCode
+            defaultHarness: CodingHarness(rawValue: defaultHarnessRaw) ?? .claudeCode,
+            defaultEffort: ClaudeEffort(storedDefault: defaultEffortRaw)
         )
     }
 

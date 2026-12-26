@@ -12,6 +12,13 @@ struct SettingsView: View {
             set: { defaultHarnessRaw = $0.rawValue }
         )
     }
+    @AppStorage(ClaudeEffort.defaultStorageKey) private var defaultEffortRaw: String = ""
+    private var defaultEffort: Binding<ClaudeEffort> {
+        Binding(
+            get: { ClaudeEffort(storedDefault: defaultEffortRaw) },
+            set: { defaultEffortRaw = $0.rawValue }
+        )
+    }
     @AppStorage("factoryfloor.tmuxMode") private var tmuxMode: Bool = false
     @AppStorage("factoryfloor.bypassPermissions") private var bypassPermissions: Bool = false
     @AppStorage("factoryfloor.allowOutsideWorktree") private var allowOutsideWorktree: Bool = false
@@ -182,6 +189,17 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                     HarnessPicker(selection: defaultHarness)
                     Text("Used when creating new workstreams. Each workstream can override this choice.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Default effort")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundStyle(.secondary)
+                    EffortPicker(selection: defaultEffort)
+                    Text("The level new Claude Code workstreams start on. In the New Workstream sheet, ⌘E moves through all of them from here.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

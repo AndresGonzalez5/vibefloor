@@ -81,8 +81,11 @@
 "What should the agent do?" = "Què ha de fer l'agent?";
 "Paste a Slack or Linear link, or describe the task" = "Enganxa un enllaç de Slack o Linear, o descriu la tasca";
 "Effort" = "Esforç";
+"Low" = "Baix";
+"Medium" = "Mitjà";
 "High" = "Alt";
 "Extra high" = "Molt alt";
+"Max" = "Màxim";
 "Switch effort" = "Canvia l'esforç";
 "Name (optional)" = "Nom (opcional)";
 "That name isn't valid for a git branch." = "Aquest nom no és vàlid per a una branca de git.";
@@ -458,6 +461,8 @@
 "OpenCode" = "OpenCode";
 "Default coding agent" = "Agent de codi per defecte";
 "Used when creating new workstreams. Each workstream can override this choice." = "S'utilitza en crear nous fluxos de treball. Cada flux de treball pot substituir aquesta opció.";
+"Default effort" = "Esforç per defecte";
+"The level new Claude Code workstreams start on. In the New Workstream sheet, ⌘E moves through all of them from here." = "El nivell amb què comencen els nous fluxos de treball de Claude Code. Al diàleg de nou flux de treball, ⌘E recorre tots els nivells des d'aquest.";
 "Prompts" = "Indicacions";
 "1–9 types it · ↩ sends · esc closes" = "1–9 l'escriu · ↩ l'envia · esc tanca";
 "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams. Only applies to %@." = "Activa la coordinació experimental multi-agent. Els agents poden crear companys d'equip, delegar tasques i col·laborar entre fluxos de treball. Només s'aplica a %@.";

@@ -1,5 +1,5 @@
 // ABOUTME: Tests how the new-workstream sheet opens, keeps drafts and comes back after a failure.
-// ABOUTME: Covers the default project, Escape, effort reset and overlapping sheets.
+// ABOUTME: Covers the default project and effort, Escape and overlapping sheets.
 
 @testable import FactoryFloor
 import XCTest
@@ -13,14 +13,16 @@ final class NewWorkstreamDraftTests: XCTestCase {
         project: UUID,
         pins: Bool = false,
         existing: [UUID]? = nil,
-        bypass: Bool? = nil
+        bypass: Bool? = nil,
+        effort: ClaudeEffort = .high
     ) {
         state.open(
             projectID: project,
             pinsProject: pins,
             existingProjectIDs: existing ?? [projectA, projectB],
             bypassPermissions: bypass,
-            defaultHarness: .claudeCode
+            defaultHarness: .claudeCode,
+            defaultEffort: effort
         )
     }
 
@@ -107,7 +109,7 @@ final class NewWorkstreamDraftTests: XCTestCase {
         newWorkstreamMenuProjectIDs(inSpace: inSpace, ownProjectID: state.openedProjectID)
     }
 
-    func testCreatingOrClearingDropsTheDraftAndEffortStartsOnHigh() {
+    func testCreatingOrClearingDropsTheDraftAndItsEffort() {
         var state = NewWorkstreamSheetState()
         open(&state, project: projectA)
         state.draft.prompt = "fix the login bug"
@@ -124,6 +126,22 @@ final class NewWorkstreamDraftTests: XCTestCase {
         state.cancel()
         open(&state, project: projectA)
         XCTAssertEqual(state.draft.effort, .high)
+    }
+
+    func testANewSheetStartsOnTheDefaultEffortAndADraftKeepsItsOwn() {
+        var state = NewWorkstreamSheetState()
+        open(&state, project: projectA, effort: .medium)
+        XCTAssertEqual(state.draft.effort, .medium)
+        state.draft.prompt = "fix the login bug"
+        state.draft.effort = .low
+        state.cancel()
+
+        open(&state, project: projectA, effort: .max)
+        XCTAssertEqual(state.draft.effort, .low)
+        state.submit()
+
+        open(&state, project: projectA, effort: .max)
+        XCTAssertEqual(state.draft.effort, .max)
     }
 
     func testFullPermissionsAreNotCarriedByAKeptDraft() {
