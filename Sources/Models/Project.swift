@@ -11,8 +11,11 @@ struct Workstream: Identifiable, Hashable, Codable, Sendable {
     var bypassPermissions: Bool
     var lastAccessedAt: Date
     var harness: CodingHarness
+    /// Effort picked when the workstream was created. Nil starts the agent
+    /// without one, as for OpenCode and for workstreams made before this existed.
+    var effort: ClaudeEffort?
 
-    init(name: String, displayName: String? = nil, worktreePath: String? = nil, bypassPermissions: Bool = false, id: UUID = UUID(), lastAccessedAt: Date = Date(), harness: CodingHarness = .claudeCode) {
+    init(name: String, displayName: String? = nil, worktreePath: String? = nil, bypassPermissions: Bool = false, id: UUID = UUID(), lastAccessedAt: Date = Date(), harness: CodingHarness = .claudeCode, effort: ClaudeEffort? = nil) {
         self.id = id
         self.name = name
         self.displayName = displayName
@@ -20,6 +23,7 @@ struct Workstream: Identifiable, Hashable, Codable, Sendable {
         self.bypassPermissions = bypassPermissions
         self.lastAccessedAt = lastAccessedAt
         self.harness = harness
+        self.effort = effort
     }
 
     init(from decoder: Decoder) throws {
@@ -32,6 +36,8 @@ struct Workstream: Identifiable, Hashable, Codable, Sendable {
         lastAccessedAt = try container.decode(Date.self, forKey: .lastAccessedAt)
         // Older persisted blobs predate harness selection; they were all Claude Code.
         harness = try container.decodeIfPresent(CodingHarness.self, forKey: .harness) ?? .claudeCode
+        // An unknown level from a newer version must not lose the whole project list.
+        effort = try container.decodeIfPresent(String.self, forKey: .effort).flatMap(ClaudeEffort.init(rawValue:))
     }
 
     /// The user-facing label. Falls back to the branch-tracked `name` when no override is set.

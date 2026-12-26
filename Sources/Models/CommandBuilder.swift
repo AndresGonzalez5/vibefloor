@@ -73,14 +73,14 @@ struct CommandBuilder {
         shell.hasSuffix("/fish") || shell == "fish"
     }
 
+    /// Parentheses stay bare: inside double quotes neither Fish nor sh drops a
+    /// backslash before them, so sh would read `\(` as a word, not a group.
     private static func fishQuote(_ s: String) -> String {
         let escaped = s
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
             .replacingOccurrences(of: "$", with: "\\$")
             .replacingOccurrences(of: "`", with: "\\`")
-            .replacingOccurrences(of: "(", with: "\\(")
-            .replacingOccurrences(of: ")", with: "\\)")
         return "\"\(escaped)\""
     }
 }

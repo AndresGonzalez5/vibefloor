@@ -4,6 +4,12 @@
 # Quick actions run headless claude with this set; their hooks must not reach the app.
 [ -n "$FF_HOOK_DISABLE" ] && exit 0
 INPUT=$(cat)
+# Claude has taken the workstream's first prompt, so its saved copy can go.
+if [ -n "$FF_FIRST_PROMPT" ]; then
+  case "$INPUT" in
+    *'"hook_event_name":'*'"UserPromptSubmit"'*) rm -f "$FF_FIRST_PROMPT" ;;
+  esac
+fi
 PORT_FILE="$HOME/Library/Caches/factoryfloor/hook-port"
 [ -f "$PORT_FILE" ] || exit 0
 PORT=$(cat "$PORT_FILE")

@@ -38,12 +38,29 @@ prevent session inheritance from a parent tmux.
 
 ### 1. Coding Agent (`.agent` tab)
 
-`buildClaudeCommand()` in TerminalContainerView constructs the command:
+`buildClaudeCommand()` in TerminalContainerView fills in a `ClaudeLaunch`, which
+constructs the command:
 
 - `claude --resume <sessionID>` (or `--session-id` for a fresh session)
 - `--teammate-mode tmux` if tmux mode is enabled
 - `--dangerously-skip-permissions` if bypass flag is set
+- `--effort <level>` if one was picked for the workstream and the CLI has the
+  flag. Claude forgets it when a session closes, so a resumed session gets it
+  again, unless its transcript shows `/effort` or `/model`: those save the level
+  in Claude's own settings, and the flag would undo it.
 - `CommandBuilder.withFallback()` provides graceful fallback from resume to fresh
+
+The first prompt from the new-workstream sheet waits in
+`~/Library/Caches/factoryfloor/first-prompts/<workstream-id>`
+(`FirstPromptStore`). While that file exists, the fresh command passes its text
+as the last argument. The prompt text is never in the command string or the logs.
+
+The file goes once Claude has taken the prompt, on either of two signs: `ff-hook`
+deletes it on `UserPromptSubmit` (the command sets `FF_FIRST_PROMPT` to its
+path), and the command itself deletes it, before resuming and after the agent
+exits, when the session has a transcript in `projects/` of Claude's config
+directory. If Claude never got that far (missing, crashed, or closed at the trust
+or login screen), the file stays and the next launch sends it.
 
 ### 2. Setup Script
 
