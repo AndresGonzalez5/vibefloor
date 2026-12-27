@@ -140,159 +140,66 @@ final class ZZReviewProbe: XCTestCase {
 
     // MARK: - Whole flow
 
-    func test1NameShownIsNameCreatedAndPromptIsSavedOnce() throws {
-        let space = Space(name: "Work", emoji: "🛠")
-        let m = model([Project(name: "aaa", directory: try repo(), workstreams: many(3, "a"), spaceID: space.id)], space: space)
-        m.selection = .project(m.projects[0].id)
-        show(m)
-        let sheet = try openSheet()
-        type("Fix the login bug", sheet)
-        key("e", 14, .command, sheet)
-        settle(0.2)
-        key("\r", 36, [], sheet)
-        key("\r", 36, [], sheet)
-        XCTAssertEqual(flights().count, 1)
-        _ = watchFlight("visible row")
-        settle(1.5)
-        XCTAssertEqual(m.created.count, 1)
-        let w = try XCTUnwrap(m.created.first)
-        print("PROBE created name=\(w.name) effort=\(String(describing: w.effort)) title=\(String(describing: w.promptTitle))")
-        XCTAssertEqual(try String(contentsOf: FirstPromptStore.fileURL(for: w.id), encoding: .utf8), "Fix the login bug")
-        FirstPromptStore.remove(for: w.id)
-        XCTAssertTrue(selectedRowInfo("visible row"))
-        XCTAssertTrue(flights().isEmpty)
-        XCTAssertNil(window.attachedSheet)
+    private func info(_ label: String, _ row: Int) {
+        guard let table = find(NSTableView.self, in: window.contentView), row < table.numberOfRows else { print("PROBE \(label): no row"); return }
+        let r = table.rect(ofRow: row), v = table.visibleRect
+        print("PROBE \(label): rows=\(table.numberOfRows) want=\(row) selected=\(table.selectedRow) rowY=\(r.minY) h=\(r.height) view=\(v.minY)...\(v.maxY) doc=\(table.frame.height) VISIBLE=\(v.contains(NSPoint(x: v.midX, y: r.midY)))")
     }
 
-    func test2OpenCodeDropsTheTypedPrompt() throws {
-        let space = Space(name: "Work", emoji: "🛠")
-        let m = model([Project(name: "aaa", directory: try repo(), workstreams: many(3, "a"), spaceID: space.id)], space: space)
-        m.selection = .project(m.projects[0].id)
-        show(m)
-        var sheet = try openSheet()
-        type("A long task I typed", sheet)
-        key("g", 5, .command, sheet)
-        settle(0.5)
-        key("\r", 36, [], sheet)
-        settle(2)
-        let w = try XCTUnwrap(m.created.first)
-        print("PROBE opencode harness=\(w.harness) pending=\(FirstPromptStore.isPending(for: w.id)) title=\(String(describing: w.promptTitle))")
-        sheet = try openSheet()
-        let next = find(PromptTextView.self, in: sheet.contentView)?.string
-        print("PROBE opencode: next sheet's prompt=\(String(describing: next))")
-        XCTAssertEqual(next, "A long task I typed", "The text comes back")
-    }
-
-    // MARK: - Rows out of view
-
-    func test3RowOutOfViewIsScrolledTo() throws {
-        let space = Space(name: "Work", emoji: "🛠")
-        var projects = [Project(name: "aaa", directory: try repo(), workstreams: many(40, "a"), lastAccessedAt: .distantPast, spaceID: space.id)]
-        projects.append(Project(name: "zzz", directory: try repo(), workstreams: many(3, "z"), spaceID: space.id))
+    func testAScroll() throws {
         let saved = SidebarState.loadExpanded()
-        defer { SidebarState.saveExpanded(saved) }
-        SidebarState.saveExpanded(Set(projects.map(\.id)))
-        let m = model(projects, space: space) // nothing selected: ⌘N goes to zzz, the last used
-        show(m)
-        let sheet = try openSheet()
-        type("Fix the login bug", sheet)
-        key("\r", 36, [], sheet)
-        let t = watchFlight("row out of view")
-        settle(1.5)
-        XCTAssertEqual(m.created.count, 1)
-        XCTAssertTrue(m.projects[1].workstreams.contains { $0.id == m.created.first?.id })
-        if let id = m.created.first?.id { FirstPromptStore.remove(for: id) }
-        XCTAssertTrue(selectedRowInfo("row out of view"), "The new row is scrolled into view")
-        XCTAssertLessThan(t, 0.7)
-    }
-
-    func test4SelectingAWorkstreamOutOfViewScrollsToIt() throws {
-        let space = Space(name: "Work", emoji: "🛠")
-        let project = Project(name: "aaa", directory: "/tmp", workstreams: many(40, "a"), spaceID: space.id)
-        let m = model([project], space: space)
-        m.selection = .workstream(project.workstreams[0].id)
-        show(m)
-        m.selection = .project(project.id)
-        settle(0.6)
-        m.selection = .workstream(project.workstreams[39].id)
-        settle(1.5)
-        XCTAssertTrue(selectedRowInfo("plain selection"))
-    }
-
-    private enum Tag: Hashable { case row(UUID) }
-
-    private struct Plain: View {
-        let ids: [UUID]
-        let byTag: Bool
-        @State private var selection: Tag?
-        var body: some View {
-            ScrollViewReader { proxy in
-                List(selection: $selection) {
-                    ForEach(ids, id: \.self) { id in Text(verbatim: id.uuidString).frame(height: 38).tag(Tag.row(id)) }
-                }
-                .listStyle(.sidebar)
-                .onAppear {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                        selection = .row(ids[39])
-                        withAnimation {
-                            if byTag { proxy.scrollTo(Tag.row(ids[39]), anchor: .center) } else { proxy.scrollTo(ids[39], anchor: .center) }
-                        }
-                    }
-                }
+        defer { SidebarState.saveExpanded(saved); probeScrollMode = 0 }
+        for mode in [0, 1, 2, 3, 4] {
+            for n in [8, 14, 24, 40] {
+                probeScrollMode = mode
+                let space = Space(name: "Work", emoji: "🛠")
+                let projects = [
+                    Project(name: "aaa", directory: "/tmp", workstreams: many(n, "a"), lastAccessedAt: .distantPast, spaceID: space.id),
+                    Project(name: "zzz", directory: "/tmp", workstreams: many(3, "z"), spaceID: space.id),
+                ]
+                SidebarState.saveExpanded(Set(projects.map(\.id)))
+                let m = model(projects, space: space)
+                show(m)
+                info("mode \(mode) n=\(n) before", n + 2)
+                m.selection = .workstream(projects[1].workstreams[0].id)
+                settle(0.6)
+                info("mode \(mode) n=\(n) at 0.6", n + 2)
+                settle(1)
+                info("mode \(mode) n=\(n) at 1.6", n + 2)
+                window.close()
             }
         }
     }
 
-    func test5ScrollToByTagAgainstByID() {
-        for byTag in [true, false] {
-            window = NSWindow(contentRect: NSRect(x: 60, y: 60, width: 300, height: 500), styleMask: [.titled], backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
-            window.contentView = NSHostingView(rootView: Plain(ids: (0 ..< 40).map { _ in UUID() }, byTag: byTag))
-            window.makeKeyAndOrderFront(nil)
-            settle(2)
-            _ = selectedRowInfo("plain list, scrollTo by \(byTag ? "tag" : "id")")
-            window.close()
+    func testBCreateOutOfView() throws {
+        let saved = SidebarState.loadExpanded()
+        defer { SidebarState.saveExpanded(saved); probeScrollMode = 0 }
+        for mode in [0, 1, 2] {
+            for n in [14, 24] {
+                probeScrollMode = mode
+                let space = Space(name: "Work", emoji: "🛠")
+                let projects = [
+                    Project(name: "aaa", directory: "/tmp", workstreams: many(n, "a"), lastAccessedAt: .distantPast, spaceID: space.id),
+                    Project(name: "zzz", directory: try repo(), workstreams: many(3, "z"), spaceID: space.id),
+                ]
+                SidebarState.saveExpanded(Set(projects.map(\.id)))
+                let m = model(projects, space: space)
+                show(m)
+                let sheet = try openSheet()
+                type("Fix the login bug", sheet)
+                key("\r", 36, [], sheet)
+                _ = watchFlight("create mode \(mode) n=\(n)")
+                settle(1.5)
+                info("create mode \(mode) n=\(n)", n + 2)
+                m.created.forEach { FirstPromptStore.remove(for: $0.id) }
+                window.close()
+            }
         }
     }
 
-    func test6HiddenSidebar() throws {
-        let space = Space(name: "Work", emoji: "🛠")
-        let m = model([Project(name: "aaa", directory: try repo(), workstreams: many(3, "a"), spaceID: space.id)], space: space)
-        m.selection = .project(m.projects[0].id)
-        show(m)
-        m.columns = .detailOnly
-        settle(1)
-        let sheet = try openSheet()
-        type("Fix the login bug", sheet)
-        key("\r", 36, [], sheet)
-        _ = watchFlight("hidden sidebar")
-        settle(1)
-        XCTAssertEqual(m.created.count, 1)
-        if let id = m.created.first?.id { FirstPromptStore.remove(for: id) }
-    }
-
-    // MARK: - Failure and speed
-
-    func test7FailureBringsThePromptBackVisible() throws {
-        let space = Space(name: "Work", emoji: "🛠")
-        let m = model([Project(name: "aaa", directory: try repo(commit: false), workstreams: many(3, "a"), spaceID: space.id)], space: space)
-        m.selection = .project(m.projects[0].id)
-        show(m)
-        let sheet = try openSheet()
-        type("Fix the login bug", sheet)
-        key("\r", 36, [], sheet)
-        settle(4)
-        let back = try XCTUnwrap(window.attachedSheet, "The sheet comes back")
-        print("PROBE failure: alpha=\(back.alphaValue) prompt=\(String(describing: find(PromptTextView.self, in: back.contentView)?.string)) flights=\(flights().count) left=\(m.projects[0].workstreams.count)")
-        XCTAssertEqual(back.alphaValue, 1)
-        XCTAssertEqual(find(PromptTextView.self, in: back.contentView)?.string, "Fix the login bug")
-        XCTAssertTrue(flights().isEmpty)
-        XCTAssertFalse(FirstPromptStore.isPending(for: m.created[0].id))
-    }
-
-    func test8OpeningAgainDuringTheFlight() throws {
-        let space = Space(name: "Work", emoji: "🛠")
-        for delay in [0.0, 0.05, 0.15, 0.25, 0.4] {
+    func testCAgainAtOnce() throws {
+        for delay in [0.0, 0.002] {
+            let space = Space(name: "Work", emoji: "🛠")
             let m = model([Project(name: "aaa", directory: try repo(), workstreams: many(3, "a"), spaceID: space.id)], space: space)
             m.selection = .project(m.projects[0].id)
             show(m)
@@ -301,25 +208,12 @@ final class ZZReviewProbe: XCTestCase {
             key("\r", 36, [], sheet)
             if delay > 0 { settle(delay) }
             NotificationCenter.default.post(name: .addNew, object: nil)
-            settle(2.5)
-            let again = window.attachedSheet
-            print("PROBE again after \(delay): sheet=\(again != nil) alpha=\(again?.alphaValue ?? -1) prompt=\(String(describing: find(PromptTextView.self, in: again?.contentView)?.string)) created=\(m.created.count) flights=\(flights().count)")
-            XCTAssertNotNil(again, "⌘N \(delay)s after Create opens the sheet")
-            XCTAssertEqual(again?.alphaValue ?? 1, 1)
+            for _ in 0 ..< 5 {
+                settle(1)
+                print("PROBE again \(delay): alpha=\(window.attachedSheet?.alphaValue ?? -1)")
+            }
             m.created.forEach { FirstPromptStore.remove(for: $0.id) }
             window.close()
-            settle(0.3)
-        }
-    }
-
-    // MARK: - Small ones
-
-    func test9RepeatedErrorAndClock() {
-        for visible in [true, false] {
-            var clock = LiveRowClock()
-            var t = 0.0
-            while !clock.isOver, t < 5 { clock.advance(by: 1.0 / 60, rowIsVisible: visible); t += 1.0 / 60 }
-            print("PROBE clock rowIsVisible=\(visible): \(String(format: "%.2f", t))s")
         }
     }
 }

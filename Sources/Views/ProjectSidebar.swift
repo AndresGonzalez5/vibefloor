@@ -190,8 +190,19 @@ struct ProjectSidebar: View {
                 current: expandedProjects,
                 projectIDByWorkstreamID: projectIDByWorkstreamID
             )
-            withAnimation {
-                scrollProxy.scrollTo(selected, anchor: .center)
+            let raw: UUID = switch selected {
+            case let .workstream(id): id
+            case let .project(id): id
+            default: UUID()
+            }
+            switch probeScrollMode {
+            case 1: withAnimation { scrollProxy.scrollTo(raw, anchor: .center) }
+            case 2:
+                withAnimation { scrollProxy.scrollTo(raw, anchor: .center) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { withAnimation { scrollProxy.scrollTo(raw, anchor: .center) } }
+            case 3: break
+            case 4: scrollProxy.scrollTo(raw, anchor: .center)
+            default: withAnimation { scrollProxy.scrollTo(selected, anchor: .center) }
             }
         }
     }
@@ -1591,3 +1602,5 @@ private extension View {
         }
     }
 }
+
+@MainActor var probeScrollMode = 0
