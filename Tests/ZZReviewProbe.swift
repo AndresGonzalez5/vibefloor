@@ -138,81 +138,40 @@ final class ZZReviewProbe: XCTestCase {
         (0 ..< n).map { Workstream(name: "\(prefix)-\($0)", lastAccessedAt: Date().addingTimeInterval(-Double($0 + 1) * (old ? 6000 : 60))) }
     }
 
-    // MARK: - Whole flow
+    private func typedTask(_ sheet: NSWindow?) -> String? { find(PromptTextView.self, in: sheet?.contentView)?.string }
 
-    private func info(_ label: String, _ row: Int) {
-        guard let table = find(NSTableView.self, in: window.contentView), row < table.numberOfRows else { print("PROBE \(label): no row"); return }
-        let r = table.rect(ofRow: row), v = table.visibleRect
-        print("PROBE \(label): rows=\(table.numberOfRows) want=\(row) selected=\(table.selectedRow) rowY=\(r.minY) h=\(r.height) view=\(v.minY)...\(v.maxY) doc=\(table.frame.height) VISIBLE=\(v.contains(NSPoint(x: v.midX, y: r.midY)))")
-    }
-
-    func testAScroll() throws {
-        let saved = SidebarState.loadExpanded()
-        defer { SidebarState.saveExpanded(saved); probeScrollMode = 0 }
-        for mode in [0, 1, 2, 3, 4] {
-            for n in [8, 14, 24, 40] {
-                probeScrollMode = mode
-                let space = Space(name: "Work", emoji: "🛠")
-                let projects = [
-                    Project(name: "aaa", directory: "/tmp", workstreams: many(n, "a"), lastAccessedAt: .distantPast, spaceID: space.id),
-                    Project(name: "zzz", directory: "/tmp", workstreams: many(3, "z"), spaceID: space.id),
-                ]
-                SidebarState.saveExpanded(Set(projects.map(\.id)))
-                let m = model(projects, space: space)
-                show(m)
-                info("mode \(mode) n=\(n) before", n + 2)
-                m.selection = .workstream(projects[1].workstreams[0].id)
-                settle(0.6)
-                info("mode \(mode) n=\(n) at 0.6", n + 2)
-                settle(1)
-                info("mode \(mode) n=\(n) at 1.6", n + 2)
-                window.close()
-            }
-        }
-    }
-
-    func testBCreateOutOfView() throws {
-        let saved = SidebarState.loadExpanded()
-        defer { SidebarState.saveExpanded(saved); probeScrollMode = 0 }
-        for mode in [0, 1, 2] {
-            for n in [14, 24] {
-                probeScrollMode = mode
-                let space = Space(name: "Work", emoji: "🛠")
-                let projects = [
-                    Project(name: "aaa", directory: "/tmp", workstreams: many(n, "a"), lastAccessedAt: .distantPast, spaceID: space.id),
-                    Project(name: "zzz", directory: try repo(), workstreams: many(3, "z"), spaceID: space.id),
-                ]
-                SidebarState.saveExpanded(Set(projects.map(\.id)))
-                let m = model(projects, space: space)
-                show(m)
-                let sheet = try openSheet()
-                type("Fix the login bug", sheet)
-                key("\r", 36, [], sheet)
-                _ = watchFlight("create mode \(mode) n=\(n)")
-                settle(1.5)
-                info("create mode \(mode) n=\(n)", n + 2)
-                m.created.forEach { FirstPromptStore.remove(for: $0.id) }
-                window.close()
-            }
-        }
-    }
-
-    func testCAgainAtOnce() throws {
-        for delay in [0.0, 0.002] {
+    func testOpenCodeKeepsTheTypedTask() throws {
+        for commit in [true, false] {
             let space = Space(name: "Work", emoji: "🛠")
-            let m = model([Project(name: "aaa", directory: try repo(), workstreams: many(3, "a"), spaceID: space.id)], space: space)
+            let m = model([Project(name: "aaa", directory: try repo(commit: commit), workstreams: many(3, "a"), spaceID: space.id)], space: space)
             m.selection = .project(m.projects[0].id)
             show(m)
-            let sheet = try openSheet()
-            type("First", sheet)
+            var sheet = try openSheet()
+            type("A long task I typed", sheet)
+            key("g", 5, .command, sheet)
+            settle(0.5)
             key("\r", 36, [], sheet)
-            if delay > 0 { settle(delay) }
-            NotificationCenter.default.post(name: .addNew, object: nil)
-            for _ in 0 ..< 5 {
-                settle(1)
-                print("PROBE again \(delay): alpha=\(window.attachedSheet?.alphaValue ?? -1)")
+            settle(4)
+            print("PROBE commit=\(commit) harness=\(String(describing: m.created.first?.harness)) sheetBack=\(window.attachedSheet != nil)")
+            if !commit {
+                sheet = try XCTUnwrap(window.attachedSheet)
+                key("g", 5, .command, sheet)
+                settle(0.8)
+                print("PROBE failed: after Cmd+G task=\(String(describing: typedTask(sheet)))")
+                XCTAssertEqual(typedTask(sheet), "A long task I typed")
+                key("\u{1b}", 53, [], sheet)
+                settle(1.5)
             }
-            m.created.forEach { FirstPromptStore.remove(for: $0.id) }
+            sheet = try openSheet()
+            print("PROBE commit=\(commit) next sheet task=\(String(describing: typedTask(sheet)))")
+            XCTAssertEqual(typedTask(sheet), "A long task I typed")
+            find(PromptTextView.self, in: sheet.contentView)?.selectAll(nil)
+            type("", sheet)
+            key("\u{1b}", 53, [], sheet)
+            settle(1.5)
+            sheet = try openSheet()
+            print("PROBE commit=\(commit) after clearing, task=\(String(describing: typedTask(sheet)))")
+            XCTAssertEqual(typedTask(sheet), "")
             window.close()
         }
     }
