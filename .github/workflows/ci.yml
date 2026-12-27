@@ -4,7 +4,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, scratch/review-46]
   pull_request:
 
 permissions:
