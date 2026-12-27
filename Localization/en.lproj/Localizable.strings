@@ -91,6 +91,7 @@
 "Ready" = "Ready";
 "Switch agent" = "Switch agent";
 "OpenCode takes no first prompt or effort here. It opens ready for you to type." = "OpenCode takes no first prompt or effort here. It opens ready for you to type.";
+"OpenCode won't get the task you typed. It stays here for your next new workstream." = "OpenCode won't get the task you typed. It stays here for your next new workstream.";
 "That name isn't valid for a git branch." = "That name isn't valid for a git branch.";
 "A workstream with this name already exists." = "A workstream with this name already exists.";
 

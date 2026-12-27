@@ -91,6 +91,7 @@
 "Ready" = "Redo";
 "Switch agent" = "Byt agent";
 "OpenCode takes no first prompt or effort here. It opens ready for you to type." = "OpenCode tar inte emot någon första prompt eller insats här. Det öppnas redo för dig att skriva.";
+"OpenCode won't get the task you typed. It stays here for your next new workstream." = "OpenCode får inte uppgiften du skrev. Den ligger kvar här till ditt nästa nya arbetsflöde.";
 "That name isn't valid for a git branch." = "Namnet är inte giltigt som git-gren.";
 "A workstream with this name already exists." = "Ett arbetsflöde med detta namn finns redan.";
 

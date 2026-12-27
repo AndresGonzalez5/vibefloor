@@ -91,6 +91,7 @@
 "Ready" = "A punt";
 "Switch agent" = "Canvia d'agent";
 "OpenCode takes no first prompt or effort here. It opens ready for you to type." = "OpenCode no rep aquí un primer missatge ni un esforç. S'obre a punt perquè hi escriguis.";
+"OpenCode won't get the task you typed. It stays here for your next new workstream." = "OpenCode no rebrà la tasca que has escrit. Es queda aquí per al teu proper flux de treball.";
 "That name isn't valid for a git branch." = "Aquest nom no és vàlid per a una branca de git.";
 "A workstream with this name already exists." = "Ja existeix un flux de treball amb aquest nom.";
 
