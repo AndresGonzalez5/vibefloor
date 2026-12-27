@@ -53,7 +53,7 @@ Högerklicka på ett projekt i sidebar för snabb åtkomst: **Visa i Finder**, *
 
 En workstream är där arbetet sker. Varje workstream får sin egen git worktree, branch, terminal, coding agent och browser tab. De är helt isolerade från varandra.
 
-**⌘N** skapar en ny workstream. Välj projekt, berätta för agenten vad den ska göra och välj insats (**⌘E** går till nästa nivå, från Låg till Max och runt igen). **⌘G** byter agent och tärningen väljer ett annat slumpnamn. Return skapar den, Shift+Return lägger till en rad och Escape sparar utkastet till nästa gång. Utan uppgift öppnas bara agenten. Sidofältet visar uppgiften tills agenten eller en pull request ger den en titel. Bakom kulisserna:
+**⌘N** skapar en ny workstream. Välj projekt, berätta för agenten vad den ska göra och välj insats (**⌘E** går till nästa nivå, från Låg till Max och runt igen). **⌘G** byter agent och tärningen väljer ett annat slumpnamn. Return skapar den, Shift+Return lägger till en rad och Escape sparar utkastet till nästa gång. Utan uppgift öppnas bara agenten. Sidofältet visar workstreamens namn tills agenten eller en pull request ger den en titel. Bakom kulisserna:
 
 1. Hämtar senaste default branch från origin
 2. Skapar en git worktree med en ny branch (med ditt branch-prefix, standard: `ff`)

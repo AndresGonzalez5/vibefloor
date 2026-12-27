@@ -14,11 +14,8 @@ struct Workstream: Identifiable, Hashable, Codable, Sendable {
     /// Effort picked when the workstream was created. Nil starts the agent
     /// without one, as for OpenCode and for workstreams made before this existed.
     var effort: ClaudeEffort?
-    /// First line of the prompt the workstream was created with. The sidebar
-    /// shows it until the agent writes a title.
-    var promptTitle: String?
 
-    init(name: String, displayName: String? = nil, worktreePath: String? = nil, bypassPermissions: Bool = false, id: UUID = UUID(), lastAccessedAt: Date = Date(), harness: CodingHarness = .claudeCode, effort: ClaudeEffort? = nil, promptTitle: String? = nil) {
+    init(name: String, displayName: String? = nil, worktreePath: String? = nil, bypassPermissions: Bool = false, id: UUID = UUID(), lastAccessedAt: Date = Date(), harness: CodingHarness = .claudeCode, effort: ClaudeEffort? = nil) {
         self.id = id
         self.name = name
         self.displayName = displayName
@@ -27,7 +24,6 @@ struct Workstream: Identifiable, Hashable, Codable, Sendable {
         self.lastAccessedAt = lastAccessedAt
         self.harness = harness
         self.effort = effort
-        self.promptTitle = promptTitle
     }
 
     init(from decoder: Decoder) throws {
@@ -42,7 +38,6 @@ struct Workstream: Identifiable, Hashable, Codable, Sendable {
         harness = try container.decodeIfPresent(CodingHarness.self, forKey: .harness) ?? .claudeCode
         // An unknown level from a newer version must not lose the whole project list.
         effort = try container.decodeIfPresent(String.self, forKey: .effort).flatMap(ClaudeEffort.init(rawValue:))
-        promptTitle = try container.decodeIfPresent(String.self, forKey: .promptTitle)
     }
 
     /// The user-facing label. Falls back to the branch-tracked `name` when no override is set.
@@ -50,25 +45,6 @@ struct Workstream: Identifiable, Hashable, Codable, Sendable {
         let trimmed = displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
         if let trimmed, !trimmed.isEmpty { return trimmed }
         return name
-    }
-
-    /// The prompt's first line, unless the workstream was renamed.
-    var sidebarPromptTitle: String? {
-        displayName?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? nil : promptTitle
-    }
-
-    /// The first line with text in a prompt, short enough for a sidebar row.
-    /// Leaves links out: they say nothing there, and the branch name reads better.
-    static func promptTitle(from prompt: String) -> String? {
-        let line = prompt
-            .split(whereSeparator: \.isNewline)
-            .map { line in
-                line.split(whereSeparator: \.isWhitespace)
-                    .filter { !$0.hasPrefix("https://") && !$0.hasPrefix("http://") }
-                    .joined(separator: " ")
-            }
-            .first { !$0.isEmpty }
-        return line.map { String($0.prefix(120)) }
     }
 
     /// The working directory for this workstream's terminals.
