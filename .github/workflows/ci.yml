@@ -4,7 +4,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, scratch/live-row-probe]
   pull_request:
 
 permissions:
@@ -116,7 +116,24 @@ jobs:
 
       - name: Test
         shell: bash
-        run: ./scripts/dev.sh test 2>&1 | tee build/ci/test.log
+        run: |
+          mkdir -p /tmp/shots
+          ( while true; do for r in /tmp/shots/*.req; do [ -e "$r" ] || continue; screencapture -x -R55,283,1015,650 "${r%.req}.png" || true; rm -f "$r"; done; sleep 0.03; done ) &
+          ./scripts/dev.sh test 2>&1 | tee build/ci/test.log
+
+      - name: Print pictures
+        if: always()
+        shell: bash
+        run: |
+          cd /tmp/shots 2>/dev/null || exit 0
+          ls -la | tail -80
+          for f in *.png; do
+            sips -s format jpeg -s formatOptions 70 -Z 1015 "$f" --out "${f%.png}.jpg" >/dev/null 2>&1 || continue
+            echo "PIC-BEGIN ${f%.png}"
+            base64 -i "${f%.png}.jpg" | fold -w 4000
+            echo
+            echo "PIC-END"
+          done
 
       - name: Upload logs and test results
         if: failure()

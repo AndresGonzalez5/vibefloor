@@ -223,7 +223,7 @@ final class LiveRowFlight: NSObject, ObservableObject {
     private weak var hiddenSheet: NSWindow?
     private let reducesMotion: () -> Bool
 
-    init(reducesMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }) {
+    init(reducesMotion: @escaping () -> Bool = { false }) {
         self.reducesMotion = reducesMotion
         super.init()
     }
