@@ -8,6 +8,9 @@ struct NewWorkstreamDraft: Equatable {
     var prompt = ""
     var effort: ClaudeEffort = .high
     var name = ""
+    /// The random name the sheet shows, used when `name` is left blank. Empty
+    /// until the sheet picks one.
+    var suggestedName = ""
     var harness: CodingHarness = .claudeCode
     /// Nil follows the default in Settings.
     var bypassPermissions: Bool?
@@ -15,6 +18,12 @@ struct NewWorkstreamDraft: Equatable {
     /// Whether there is anything typed worth keeping.
     var hasText: Bool {
         !(prompt + name).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Picks a random name unless the one it has is still free.
+    mutating func suggestName(avoiding taken: Set<String>) {
+        guard suggestedName.isEmpty || taken.contains(suggestedName) else { return }
+        suggestedName = NameGenerator.generate(avoiding: taken)
     }
 }
 

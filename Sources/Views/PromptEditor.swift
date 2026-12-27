@@ -6,6 +6,7 @@ import SwiftUI
 
 struct PromptEditor: NSViewRepresentable {
     @Binding var text: String
+    var font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
     let accessibilityLabel: String
     let onSubmit: () -> Void
     let onCancel: () -> Void
@@ -22,7 +23,7 @@ struct PromptEditor: NSViewRepresentable {
         textView.importsGraphics = false
         textView.allowsUndo = true
         textView.drawsBackground = false
-        textView.font = .systemFont(ofSize: NSFont.systemFontSize)
+        textView.font = font
         textView.textContainerInset = NSSize(width: 4, height: 6)
         // The agent should get exactly what was typed or pasted.
         textView.isAutomaticQuoteSubstitutionEnabled = false

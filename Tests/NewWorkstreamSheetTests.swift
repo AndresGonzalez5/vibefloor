@@ -1,5 +1,5 @@
 // ABOUTME: Tests the new-workstream sheet's keyboard behavior in a real window.
-// ABOUTME: Covers initial focus, Return, Shift+Return, Tab, ⌘E, Escape and the OpenCode layout.
+// ABOUTME: Covers initial focus, Return, Shift+Return, Tab, ⌘E, ⌘G, Escape and the OpenCode layout.
 
 import AppKit
 @testable import FactoryFloor
@@ -144,19 +144,68 @@ final class NewWorkstreamSheetTests: XCTestCase {
         }
     }
 
-    /// The sheet is 460 wide with 20 of padding, and ⌘E sits after the picker.
-    func testEveryEffortNameFitsInEachLanguage() throws {
+    /// The bars get what "Effort", the longest level and ⌘E leave of the 358 points
+    /// next to the portrait. Under 24 each they are hard to click.
+    func testEveryEffortNameLeavesRoomForTheMeterInEachLanguage() throws {
+        func width(_ text: String, _ weight: NSFont.Weight) -> CGFloat {
+            (text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 12, weight: weight)]).width
+        }
         for language in ["en", "es", "ca", "de", "sv"] {
             let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))
             let bundle = try XCTUnwrap(Bundle(path: path))
-            let names = ["Low", "Medium", "High", "Extra high", "Max"].map {
-                bundle.localizedString(forKey: $0, value: "missing", table: nil)
+            func localized(_ key: String) -> String {
+                let text = bundle.localizedString(forKey: key, value: "missing", table: nil)
+                XCTAssertNotEqual(text, "missing", "\(key) in \(language)")
+                return text
             }
-            XCTAssertFalse(names.contains("missing"), language)
+            let longest = try XCTUnwrap(["Low", "Medium", "High", "Extra high", "Max"].map { width(localized($0), .semibold) }.max())
+            let bars = 358 - width(localized("Effort"), .regular) - 5 - longest - 10 - 10 - 20 - 4 * 4
 
-            let picker = NSSegmentedControl(labels: names, trackingMode: .selectOne, target: nil, action: nil)
-            XCTAssertLessThan(picker.fittingSize.width, 385, language)
+            XCTAssertGreaterThan(bars / 5, 24, language)
         }
+    }
+
+    func testCommandGSwitchesTheAgentAndTheKeyboardFollows() throws {
+        let model = Model()
+        model.draft.prompt = "fix it"
+        let window = show(model)
+
+        try press("g", keyCode: 5, modifiers: .command, in: window)
+        XCTAssertEqual(model.draft.harness, .opencode)
+        XCTAssertNil(promptView(in: window))
+        XCTAssertNotNil(focusedTextField(in: window), "first responder: \(String(describing: window.firstResponder))")
+
+        try press("g", keyCode: 5, modifiers: .command, in: window)
+        XCTAssertEqual(model.draft.harness, .claudeCode)
+        XCTAssertNotNil(promptView(in: window))
+        XCTAssertTrue(window.firstResponder === promptView(in: window))
+        XCTAssertEqual(model.draft.prompt, "fix it")
+    }
+
+    func testReturnInTheNameFieldCreates() throws {
+        let model = Model()
+        let window = show(model)
+        try press("\t", keyCode: 48, in: window)
+
+        try press("\r", keyCode: 36, in: window)
+
+        XCTAssertGreaterThanOrEqual(model.created, 1)
+    }
+
+    func testOpeningShowsARandomNameAndKeepsTheFieldEmpty() {
+        let model = Model()
+        _ = show(model)
+
+        XCTAssertFalse(model.draft.suggestedName.isEmpty)
+        XCTAssertEqual(model.draft.name, "")
+    }
+
+    func testAKeptDraftKeepsTheNameItShowed() {
+        let model = Model()
+        model.draft.suggestedName = "deploy-quiet-router"
+        _ = show(model)
+
+        XCTAssertEqual(model.draft.suggestedName, "deploy-quiet-router")
     }
 
     func testEscapeCancelsAndLeavesTheTextInTheDraft() throws {

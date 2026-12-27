@@ -165,6 +165,22 @@ final class NewWorkstreamDraftTests: XCTestCase {
         XCTAssertEqual(state.draft.projectID, projectA)
     }
 
+    // MARK: - Names
+
+    func testARandomNameStaysUntilItIsTaken() {
+        var draft = NewWorkstreamDraft()
+        draft.suggestName(avoiding: [])
+        let first = draft.suggestedName
+        XCTAssertFalse(first.isEmpty)
+
+        draft.suggestName(avoiding: ["another-name"])
+        XCTAssertEqual(draft.suggestedName, first)
+
+        draft.suggestName(avoiding: [first])
+        XCTAssertNotEqual(draft.suggestedName, first)
+        XCTAssertFalse(draft.hasText, "A name nobody typed is no reason to keep a draft")
+    }
+
     // MARK: - Failures
 
     func testFailureBringsTheSheetBackWithTheErrorAndThePrompt() {

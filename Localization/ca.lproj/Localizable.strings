@@ -77,7 +77,7 @@
 "New Workstream" = "Nou flux de treball";
 "Project" = "Projecte";
 "Workstream name" = "Nom del flux de treball";
-"Leave blank for a random name. This becomes the branch and worktree name." = "Deixa-ho en blanc per obtenir un nom aleatori. Aquest nom s'utilitza per a la branca i l'arbre de treball.";
+"Leave blank to use the name shown. It becomes the branch and worktree name." = "Deixa-ho en blanc per fer servir el nom que es mostra. Serà el nom de la branca i de l'arbre de treball.";
 "What should the agent do?" = "Què ha de fer l'agent?";
 "Paste a Slack or Linear link, or describe the task" = "Enganxa un enllaç de Slack o Linear, o descriu la tasca";
 "Effort" = "Esforç";
@@ -87,7 +87,10 @@
 "Extra high" = "Molt alt";
 "Max" = "Màxim";
 "Switch effort" = "Canvia l'esforç";
-"Name (optional)" = "Nom (opcional)";
+"Another random name" = "Un altre nom aleatori";
+"Ready" = "A punt";
+"Switch agent" = "Canvia d'agent";
+"OpenCode takes no first prompt or effort here. It opens ready for you to type." = "OpenCode no rep aquí un primer missatge ni un esforç. S'obre a punt perquè hi escriguis.";
 "That name isn't valid for a git branch." = "Aquest nom no és vàlid per a una branca de git.";
 "A workstream with this name already exists." = "Ja existeix un flux de treball amb aquest nom.";
 
@@ -215,6 +218,7 @@
 "Help" = "Ajuda";
 "New workstream or project" = "Nou flux de treball o projecte";
 "Switch effort (New Workstream)" = "Canvia l'esforç (Nou flux de treball)";
+"Switch agent (New Workstream)" = "Canvia d'agent (Nou flux de treball)";
 "New project" = "Nou projecte";
 "Workstream" = "Flux de treball";
 "When a workstream is active" = "Quan un flux de treball és actiu";
