@@ -53,7 +53,7 @@ Fes clic dret sobre un projecte al sidebar per accés ràpid: **Reveal in Finder
 
 Un workstream és on passa la feina. Cadascun té el seu propi git worktree, branch, terminal, coding agent, i navegador. Estan completament aïllats entre si.
 
-**⌘N** crea un workstream nou. Tria el projecte, digues a l'agent què ha de fer i tria l'esforç (**⌘E** passa al nivell següent, de Baix a Màxim, i torna a començar). **⌘G** canvia d'agent i el dau tria un altre nom aleatori. Return el crea, Shift+Return afegeix una línia i Escape guarda l'esborrany per a la propera vegada. Si no escrius cap tasca, només s'obre l'agent. La barra lateral mostra la tasca fins que l'agent o una pull request li posa un títol. Entre bastidors:
+**⌘N** crea un workstream nou. Tria el projecte, digues a l'agent què ha de fer i tria l'esforç (**⌘E** passa al nivell següent, de Baix a Màxim, i torna a començar). **⌘G** canvia d'agent i el dau tria un altre nom aleatori. Return el crea, Shift+Return afegeix una línia i Escape guarda l'esborrany per a la propera vegada. Si no escrius cap tasca, només s'obre l'agent. La barra lateral mostra el nom del workstream fins que l'agent o una pull request li posa un títol. Entre bastidors:
 
 1. Descarrega l'última branch per defecte des de l'origin
 2. Crea un git worktree amb una branch nova (amb el prefix de branch configurat, per defecte: `ff`)

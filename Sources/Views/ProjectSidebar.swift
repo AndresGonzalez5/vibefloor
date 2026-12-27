@@ -285,7 +285,6 @@ struct ProjectSidebar: View {
                                 startedAt: mainRun?.startedAt,
                                 githubURL: appEnv.githubURL(for: project.directory),
                                 taskDescription: appEnv.taskDescription(for: workstream.worktreePath),
-                                promptTitle: workstream.sidebarPromptTitle,
                                 prTitle: pr?.title,
                                 prNumber: pr?.number,
                                 prState: pr?.state,
@@ -688,8 +687,7 @@ struct ProjectSidebar: View {
             worktreePath: nil,
             bypassPermissions: bypass,
             harness: draft.harness,
-            effort: startsClaude ? draft.effort : nil,
-            promptTitle: startsClaude ? Workstream.promptTitle(from: draft.prompt) : nil
+            effort: startsClaude ? draft.effort : nil
         )
         // Saved before anything can start the agent, which reads it at launch.
         if startsClaude {
@@ -708,8 +706,7 @@ struct ProjectSidebar: View {
             newWorkstreamFlight.launch(LiveRowFlight.Passenger(
                 workstreamID: workstream.id,
                 harness: draft.harness,
-                title: workstream.promptTitle ?? name,
-                subtitle: workstream.promptTitle == nil ? nil : name
+                name: name
             ))
         }
         newWorkstream.submit()
@@ -813,8 +810,6 @@ struct ProjectSidebar: View {
               let wi = projects[pi].workstreams.firstIndex(where: { $0.id == workstream.id }) else { return }
         if trimmed.isEmpty || trimmed == projects[pi].workstreams[wi].name {
             projects[pi].workstreams[wi].displayName = nil
-            // The dialog promises the branch name, not the first prompt.
-            projects[pi].workstreams[wi].promptTitle = nil
         } else {
             projects[pi].workstreams[wi].displayName = trimmed
         }
@@ -1178,8 +1173,6 @@ private struct WorkstreamRow: View {
     var startedAt: Date?
     var githubURL: URL?
     var taskDescription: String?
-    /// The first prompt's first line, shown until there is a title.
-    var promptTitle: String?
     var prTitle: String?
     var prNumber: Int?
     var prState: String?
@@ -1194,12 +1187,11 @@ private struct WorkstreamRow: View {
     private var headline: String {
         if let prTitle { return prTitle }
         if let taskDescription { return taskDescription }
-        if let promptTitle { return promptTitle }
         return name
     }
 
     private var hasRichHeadline: Bool {
-        prTitle != nil || taskDescription != nil || promptTitle != nil
+        prTitle != nil || taskDescription != nil
     }
 
     private var subtitle: String? {

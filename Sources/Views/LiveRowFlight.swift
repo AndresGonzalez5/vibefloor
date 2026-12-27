@@ -75,7 +75,7 @@ struct ScreenProbeView: NSViewRepresentable {
 struct LiveRowLayout: Equatable {
     var card: CGRect
     var portrait: CGRect
-    /// The title and branch, centered vertically.
+    /// The name, centered vertically.
     var text: CGRect
     var textScale: CGFloat
     var cornerRadius: CGFloat
@@ -200,8 +200,7 @@ final class LiveRowFlight: NSObject, ObservableObject {
     struct Passenger {
         let workstreamID: UUID
         let harness: CodingHarness
-        let title: String
-        let subtitle: String?
+        let name: String
     }
 
     /// The workstream whose row stays blank while its card is on the way.
@@ -441,21 +440,13 @@ private struct LiveRowSceneView: View {
 
     /// Set as the row sets it and scaled up, so the lines never reflow on the way.
     private func text(_ passenger: LiveRowFlight.Passenger, in layout: LiveRowLayout) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(verbatim: passenger.title)
-                .font(.system(size: 11))
-                .lineLimit(2)
-            if let subtitle = passenger.subtitle {
-                Text(verbatim: subtitle)
-                    .font(.system(size: 9, design: .monospaced))
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-            }
-        }
-        .frame(width: scene.rowTextWidth ?? layout.text.width / layout.textScale, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
-        .scaleEffect(layout.textScale, anchor: .leading)
-        .frame(height: layout.text.height)
-        .offset(x: layout.text.minX, y: layout.text.minY)
+        Text(verbatim: passenger.name)
+            .font(.system(size: 11))
+            .lineLimit(2)
+            .frame(width: scene.rowTextWidth ?? layout.text.width / layout.textScale, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .scaleEffect(layout.textScale, anchor: .leading)
+            .frame(height: layout.text.height)
+            .offset(x: layout.text.minX, y: layout.text.minY)
     }
 }

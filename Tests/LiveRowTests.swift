@@ -1,4 +1,4 @@
-// ABOUTME: Tests the new-workstream card's flight to the sidebar and the title the new row shows.
+// ABOUTME: Tests the new-workstream card's flight to the sidebar row it becomes.
 // ABOUTME: Covers its timing, where it lands, giving up without a row, and a real sheet.
 
 import AppKit
@@ -6,38 +6,16 @@ import AppKit
 import SwiftUI
 import XCTest
 
-final class LiveRowTitleTests: XCTestCase {
-    func testTitleIsThePromptsFirstLineWithText() {
-        XCTAssertEqual(Workstream.promptTitle(from: "\n  \n  Fix the login bug  \nIt fails on Safari"), "Fix the login bug")
-        XCTAssertEqual(Workstream.promptTitle(from: "one\r\ntwo"), "one")
-        XCTAssertNil(Workstream.promptTitle(from: " \n "))
-        XCTAssertEqual(Workstream.promptTitle(from: String(repeating: "a", count: 500))?.count, 120)
-    }
-
-    func testLinksAreLeftOutOfTheTitle() {
-        XCTAssertEqual(Workstream.promptTitle(from: "Fix this https://linear.app/x/issue/CRM-1 today"), "Fix this today")
-        XCTAssertEqual(Workstream.promptTitle(from: "https://example.com/thread\nReply to it"), "Reply to it")
-        XCTAssertNil(Workstream.promptTitle(from: "https://example.com/thread"))
-    }
-
-    func testARenameWinsOverThePromptsTitle() {
-        var workstream = Workstream(name: "fix-login", promptTitle: "Fix the login bug")
-        XCTAssertEqual(workstream.sidebarPromptTitle, "Fix the login bug")
-
-        workstream.displayName = "Login"
-        XCTAssertNil(workstream.sidebarPromptTitle)
-        workstream.displayName = " "
-        XCTAssertEqual(workstream.sidebarPromptTitle, "Fix the login bug")
-    }
-
-    func testTheTitleIsSavedAndOlderWorkstreamsStillLoad() throws {
-        let saved = try JSONEncoder().encode(Workstream(name: "fix-login", promptTitle: "Fix the login bug"))
-        XCTAssertEqual(try JSONDecoder().decode(Workstream.self, from: saved).promptTitle, "Fix the login bug")
-
+final class LiveRowModelTests: XCTestCase {
+    /// Early builds of the live row saved the prompt's first line as a title.
+    func testAWorkstreamSavedWithAPromptTitleStillLoadsAndShowsItsName() throws {
+        let saved = try JSONEncoder().encode(Workstream(name: "fix-login", effort: .max))
         var older = try XCTUnwrap(JSONSerialization.jsonObject(with: saved) as? [String: Any])
-        older["promptTitle"] = nil
-        let data = try JSONSerialization.data(withJSONObject: older)
-        XCTAssertNil(try JSONDecoder().decode(Workstream.self, from: data).promptTitle)
+        older["promptTitle"] = "Tackle the issue in"
+        let loaded = try JSONDecoder().decode(Workstream.self, from: JSONSerialization.data(withJSONObject: older))
+
+        XCTAssertEqual(loaded.label, "fix-login")
+        XCTAssertEqual(loaded.effort, .max)
     }
 
     func testNextAgentGoesAround() {
@@ -140,7 +118,7 @@ final class LiveRowFlightTests: XCTestCase {
                 List {
                     Text(verbatim: "vibefloor")
                     if hasRow {
-                        Text(verbatim: "Fix the login bug")
+                        Text(verbatim: "fix-login")
                             .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
                             .opacity(flight.hiddenRowID == model.workstreamID ? 0 : 1)
                             .background {
@@ -208,8 +186,7 @@ final class LiveRowFlightTests: XCTestCase {
         model.flight.launch(LiveRowFlight.Passenger(
             workstreamID: model.workstreamID,
             harness: .claudeCode,
-            title: "Fix the login bug",
-            subtitle: "fix-login"
+            name: "fix-login"
         ))
         model.showsSheet = false
     }
