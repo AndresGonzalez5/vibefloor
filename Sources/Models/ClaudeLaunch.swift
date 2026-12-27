@@ -1,5 +1,5 @@
 // ABOUTME: Builds the command that starts Claude Code in a workstream: resume its session, else start one.
-// ABOUTME: Only a new session gets the first prompt; both keep the chosen effort until one is picked inside Claude.
+// ABOUTME: Only a new session gets the first prompt; a resumed one keeps the effort it was last using.
 
 import Foundation
 
@@ -26,16 +26,21 @@ struct ClaudeLaunch {
         return FirstPromptStore.startCommand(command.command, for: workstreamID)
     }
 
-    /// Claude forgets `--effort` when a session closes, so resuming passes it again,
-    /// unless the session has used /effort or /model. Those save the picked level
-    /// in Claude's own settings, and the flag would undo it. tmux, Retry and a
-    /// respawn rerun the same string, so sh does the check.
+    /// Claude forgets `--effort` when a session closes, so resuming passes it again:
+    /// the level the session was last using, which `ff-last-effort` reads from its
+    /// transcript. tmux, Retry and a respawn rerun the same string, so the script
+    /// runs in it, and the level the workstream started on stands in if it can't.
     private var resumedEffort: String? {
         effort.map { effort in
-            "$(grep -qs -e '<command-name>/effort<' -e '<command-name>/model<' \(Self.transcript(of: workstreamID))"
-                + " || echo --effort \(CommandBuilder.shellQuote(effort)))"
+            let option = "--effort \(CommandBuilder.shellQuote(effort))"
+            guard let script = Self.lastEffortScript else { return option }
+            let arguments = "\(workstreamID.uuidString.lowercased()) \(CommandBuilder.shellQuote(effort))"
+            return "$(sh \(CommandBuilder.shellQuote(script.path)) \(arguments) 2>/dev/null || echo \(option))"
         }
     }
+
+    static let lastEffortScript = Bundle.main.url(forResource: "ff-last-effort", withExtension: nil, subdirectory: "Scripts")
+        ?? Bundle.main.url(forResource: "ff-last-effort", withExtension: nil)
 
     /// Where Claude keeps a session's transcript, as an sh pattern: the folder is
     /// named after the working directory.

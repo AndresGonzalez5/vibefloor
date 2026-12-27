@@ -45,9 +45,10 @@ constructs the command:
 - `--teammate-mode tmux` if tmux mode is enabled
 - `--dangerously-skip-permissions` if bypass flag is set
 - `--effort <level>` if one was picked for the workstream and the CLI has the
-  flag. Claude forgets it when a session closes, so a resumed session gets it
-  again, unless its transcript shows `/effort` or `/model`: those save the level
-  in Claude's own settings, and the flag would undo it.
+  flag. Claude forgets it when a session closes, so a resumed session gets the
+  level it was last using: the bundled `ff-last-effort` script reads it from the
+  transcript, which has the level of every reply and of each `/effort` and
+  `/model` answer. The levels `ultrathink` and skills set for one turn don't count.
 - `CommandBuilder.withFallback()` provides graceful fallback from resume to fresh
 
 The first prompt from the new-workstream sheet waits in

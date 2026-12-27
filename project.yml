@@ -98,6 +98,8 @@ targets:
         buildPhase: resources
       - path: Resources/Scripts/ff-hook
         buildPhase: resources
+      - path: Resources/Scripts/ff-last-effort
+        buildPhase: resources
       - path: Resources/Scripts/factoryfloor-opencode.js
         buildPhase: resources
       - path: Resources/AgentSprites
