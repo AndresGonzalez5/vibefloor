@@ -21,11 +21,6 @@ struct NewWorkstreamSheet: View {
     @State private var rolls = 0
     @State private var shakes: CGFloat = 0
 
-    private var takesPrompt: Bool {
-        // OpenCode takes neither a first prompt nor an effort level here.
-        draft.harness == .claudeCode
-    }
-
     private var takenNames: Set<String> {
         let project = projects.first { $0.id == draft.projectID }
         return Set(project?.workstreams.map(\.name) ?? [])
@@ -39,13 +34,13 @@ struct NewWorkstreamSheet: View {
                 agentButton
 
                 VStack(alignment: .leading, spacing: 10) {
-                    if takesPrompt { promptField }
+                    if draft.takesPrompt { promptField }
                     nameRow
                     statusLine
-                    if takesPrompt {
+                    if draft.takesPrompt {
                         effortRow
                     } else {
-                        Text("OpenCode takes no first prompt or effort here. It opens ready for you to type.")
+                        openCodeNote
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -80,7 +75,7 @@ struct NewWorkstreamSheet: View {
         }
         .onAppear {
             draft.suggestName(avoiding: takenNames)
-            if !takesPrompt { isNameFocused = true }
+            if !draft.takesPrompt { isNameFocused = true }
         }
         .onDisappear { rollTask?.cancel() }
         // A draft that comes back while the sheet is still up has no name yet.
@@ -88,7 +83,7 @@ struct NewWorkstreamSheet: View {
         .onChange(of: draft.projectID) { draft.suggestName(avoiding: takenNames) }
         .onChange(of: draft.harness) {
             // The prompt takes the keyboard by itself when it comes back.
-            if !takesPrompt { isNameFocused = true }
+            if !draft.takesPrompt { isNameFocused = true }
         }
         .onChange(of: error) {
             guard !error.isEmpty, !reduceMotion else { return }
@@ -224,6 +219,13 @@ struct NewWorkstreamSheet: View {
                 .strokeBorder(Color.primary.opacity(0.15))
                 .allowsHitTesting(false)
         }
+    }
+
+    private var openCodeNote: Text {
+        if draft.unsentTask != nil {
+            return Text("OpenCode won't get the task you typed. It stays here for your next new workstream.")
+        }
+        return Text("OpenCode takes no first prompt or effort here. It opens ready for you to type.")
     }
 
     private var effortRow: some View {

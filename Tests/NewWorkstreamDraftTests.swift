@@ -165,6 +165,70 @@ final class NewWorkstreamDraftTests: XCTestCase {
         XCTAssertEqual(state.draft.projectID, projectA)
     }
 
+    // MARK: - A task OpenCode won't get
+
+    func testATaskTypedBeforeSwitchingToOpenCodeWaitsForTheNextWorkstream() {
+        var state = NewWorkstreamSheetState()
+        open(&state, project: projectA, bypass: true)
+        state.draft.prompt = "fix the login bug"
+        state.draft.effort = .extraHigh
+        state.draft.name = "login"
+        state.draft.harness = .opencode
+        state.submit()
+        state.didDismiss()
+
+        open(&state, project: projectB)
+        XCTAssertEqual(
+            state.draft,
+            NewWorkstreamDraft(projectID: projectA, prompt: "fix the login bug", effort: .extraHigh),
+            "Only the task comes back, on the agent that takes it"
+        )
+
+        // Created this time, so it is not kept again.
+        state.submit()
+        state.didDismiss()
+        open(&state, project: projectA)
+        XCTAssertEqual(state.draft, NewWorkstreamDraft(projectID: projectA))
+    }
+
+    func testOpenCodeWithoutATaskKeepsNothing() {
+        var state = NewWorkstreamSheetState()
+        open(&state, project: projectA)
+        state.draft.prompt = " \n"
+        state.draft.name = "login"
+        state.draft.harness = .opencode
+        XCTAssertNil(state.draft.unsentTask)
+        state.submit()
+        state.didDismiss()
+
+        open(&state, project: projectA)
+        XCTAssertEqual(state.draft, NewWorkstreamDraft(projectID: projectA))
+    }
+
+    func testAFailedOpenCodeWorkstreamKeepsItsTaskOnce() {
+        var state = NewWorkstreamSheetState()
+        open(&state, project: projectA)
+        state.draft.prompt = "fix the login bug"
+        state.draft.harness = .opencode
+        state.draft.suggestedName = "red-fox"
+        var returned = state.draft
+        returned.suggestedName = ""
+        state.submit()
+        state.didDismiss()
+
+        state.fail(returned, error: "no worktree")
+        XCTAssertEqual(state.draft, returned)
+
+        state.cancel()
+        state.didDismiss()
+        open(&state, project: projectA)
+        XCTAssertEqual(state.draft.prompt, "fix the login bug")
+        state.draft.prompt = ""
+        state.cancel()
+        open(&state, project: projectA)
+        XCTAssertEqual(state.draft.prompt, "", "There was only one copy")
+    }
+
     // MARK: - Names
 
     func testARandomNameStaysUntilItIsTaken() {

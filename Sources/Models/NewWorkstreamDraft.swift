@@ -20,6 +20,18 @@ struct NewWorkstreamDraft: Equatable {
         !(prompt + name).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// OpenCode takes neither a first prompt nor an effort level here.
+    var takesPrompt: Bool {
+        harness == .claudeCode
+    }
+
+    /// A draft with just the task typed before switching to an agent that won't
+    /// get it, back on the one that will. Nil when nothing would be lost.
+    var unsentTask: NewWorkstreamDraft? {
+        guard !takesPrompt, !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return NewWorkstreamDraft(projectID: projectID, prompt: prompt, effort: effort)
+    }
+
     /// Picks a random name unless the one it has is still free.
     mutating func suggestName(avoiding taken: Set<String>) {
         guard suggestedName.isEmpty || taken.contains(suggestedName) else { return }
@@ -91,13 +103,20 @@ struct NewWorkstreamSheetState {
         isPresented = false
     }
 
-    /// Closes the sheet because the workstream is being created.
+    /// Closes the sheet because the workstream is being created. A task its
+    /// agent won't get waits for the next time.
     mutating func submit() {
+        guard isPresented else { return }
+        if let unsentTask = draft.unsentTask { kept.append(unsentTask) }
         isPresented = false
     }
 
     /// Brings a draft back with the reason it failed, once the sheet is free.
     mutating func fail(_ draft: NewWorkstreamDraft, error: String) {
+        // The returned draft has the task that `submit` set aside.
+        if let unsentTask = draft.unsentTask, let index = kept.lastIndex(of: unsentTask) {
+            kept.remove(at: index)
+        }
         failed.append((draft, error))
         if !isOnScreen { presentNextFailure() }
     }
