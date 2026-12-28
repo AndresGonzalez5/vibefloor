@@ -1,0 +1,45 @@
+#!/bin/sh
+# ABOUTME: Prints the --effort option that resumes a Claude Code session on the level it was last using.
+# ABOUTME: Usage: ff-last-effort <session-id> <level it started on>. Reads the level from Claude's transcript.
+
+# Claude keeps some levels for one session only (--effort, /effort max, `s` in its
+# pickers) and shares the rest between sessions, but it writes the level of every
+# reply, and what /effort and /model answered, in the transcript.
+set -- "$2" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/projects/*/"$1".jsonl
+level=$1
+shift
+[ -f "$1" ] || set -- /dev/null
+
+# Quotes inside messages are escaped in the transcript, so text with a bare quote
+# is only found in Claude's own fields. index() and not a regex, which is slow in
+# the awk of macOS on a long session.
+LC_ALL=C awk -v level="$level" '
+  function has(text) { return index($0, text) }
+
+  # What follows the last `text` in `line`, or nothing.
+  function after(line, text,    at, rest) {
+    while (at = index(line, text)) rest = line = substr(line, at + length(text))
+    return rest
+  }
+
+  function pick(text) {
+    if (match(text, /^(low|medium|high|xhigh|max)[^a-z]/)) level = substr(text, 1, RLENGTH - 1)
+  }
+
+  # "ultrathink" and a skill can raise the level for one turn.
+  has("\"promptSource\":") { oneTurn = 0 }
+  has("\"type\":\"ultrathink_effort\"") { oneTurn = 1 }
+  # A tool in the reply can have an "effort" too, but comes before the type.
+  has("\"type\":\"assistant\",") {
+    if (!oneTurn && !has("\"attributionSkill\":\"") && !has("\"isSidechain\":true"))
+      pick(after(after($0, "\"type\":\"assistant\","), "\"effort\":\""))
+  }
+
+  has("\"content\":\"<local-command-stdout>") {
+    pick(after($0, "\"content\":\"<local-command-stdout>Set effort level to "))
+    if (has(">Effort level set to auto")) level = ""
+    if (has(">Set model to ")) pick(after($0, " with `"))
+  }
+
+  END { if (level != "") print "--effort " level }
+' "$@"

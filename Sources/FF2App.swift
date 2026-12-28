@@ -306,7 +306,7 @@ struct FF2App: App {
             CommandGroup(replacing: .help) {}
 
             CommandGroup(replacing: .newItem) {
-                // Cmd+N: context-sensitive (add project if none selected, else add workstream)
+                // Cmd+N: context-sensitive (add workstream, or a project if there are none)
                 Button("New") {
                     NotificationCenter.default.post(name: .addNew, object: nil)
                 }

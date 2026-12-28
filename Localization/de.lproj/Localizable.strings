@@ -64,7 +64,6 @@
 "Do you want to save changes to \"%@\"?" = "Möchtest du die Änderungen an \"%@\" sichern?";
 "Your changes will be lost if you don't save them." = "Deine Änderungen gehen verloren, wenn du sie nicht sicherst.";
 "Remove" = "Entfernen";
-"Worktree Creation Failed" = "Worktree-Erstellung fehlgeschlagen";
 "Could not create the git worktree. The branch may already exist, or there may be an ongoing merge or rebase." = "Der Git-Worktree konnte nicht erstellt werden. Der Branch existiert möglicherweise bereits, oder es läuft ein Merge oder Rebase.";
 "OK" = "OK";
 "Not a Git Repository" = "Kein Git-Repository";
@@ -79,6 +78,16 @@
 "Project" = "Projekt";
 "Workstream name" = "Workstream-Name";
 "Leave blank for a random name. This becomes the branch and worktree name." = "Leer lassen, um einen zufälligen Namen zu verwenden. Dieser Name wird für Branch und Worktree verwendet.";
+"What should the agent do?" = "Was soll der Agent tun?";
+"Paste a Slack or Linear link, or describe the task" = "Füge einen Slack- oder Linear-Link ein oder beschreibe die Aufgabe";
+"Effort" = "Aufwand";
+"Low" = "Niedrig";
+"Medium" = "Mittel";
+"High" = "Hoch";
+"Extra high" = "Sehr hoch";
+"Max" = "Maximal";
+"Switch effort" = "Aufwand wechseln";
+"Name (optional)" = "Name (optional)";
 "That name isn't valid for a git branch." = "Dieser Name ist kein gültiger Git-Branch-Name.";
 "A workstream with this name already exists." = "Ein Workstream mit diesem Namen existiert bereits.";
 
@@ -204,6 +213,7 @@
 "Available everywhere" = "Überall verfügbar";
 "Help" = "Hilfe";
 "New workstream or project" = "Neuer Workstream oder Projekt";
+"Switch effort (New Workstream)" = "Aufwand wechseln (Neuer Workstream)";
 "New project" = "Neues Projekt";
 "Workstream" = "Workstream";
 "When a workstream is active" = "Wenn ein Workstream aktiv ist";
@@ -450,6 +460,8 @@
 "OpenCode" = "OpenCode";
 "Default coding agent" = "Standard-Coding-Agent";
 "Used when creating new workstreams. Each workstream can override this choice." = "Wird beim Erstellen neuer Workstreams verwendet. Jeder Workstream kann diese Auswahl überschreiben.";
+"Default effort" = "Standardaufwand";
+"The level new Claude Code workstreams start on. In the New Workstream sheet, ⌘E moves through all of them from here." = "Die Stufe, mit der neue Claude Code-Workstreams beginnen. Im Dialog „Neuer Workstream“ geht ⌘E von hier aus alle Stufen durch.";
 "Prompts" = "Prompts";
 "1–9 types it · ↩ sends · esc closes" = "1–9 tippt ihn ein · ↩ sendet · Esc schließt";
 "Enables experimental multi-agent coordination. Agents can spawn teammates, delegate tasks, and collaborate across workstreams. Only applies to %@." = "Aktiviert die experimentelle Multi-Agent-Koordination. Agenten können Teammitglieder erzeugen, Aufgaben delegieren und über Workstreams hinweg zusammenarbeiten. Gilt nur für %@.";

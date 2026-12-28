@@ -53,13 +53,13 @@ Rechtsklicke auf ein Projekt in der Seitenleiste für Schnellzugriff: **Im Finde
 
 Ein Workstream ist, wo die Arbeit stattfindet. Jeder bekommt seinen eigenen Git-Worktree, Branch, Terminal, Coding-Agent und Browser-Tab. Sie sind vollständig voneinander isoliert.
 
-**⌘N** erstellt einen neuen Workstream. Hinter den Kulissen:
+**⌘N** erstellt einen neuen Workstream. Wähle das Projekt, sag dem Agenten, was er tun soll, und wähle den Aufwand (**⌘E** geht zur nächsten Stufe, von Niedrig bis Maximal und wieder von vorn). Return erstellt ihn, Shift+Return fügt eine Zeile ein, und Escape behält deinen Entwurf fürs nächste Mal. Ohne Aufgabe öffnet sich einfach der Agent. Hinter den Kulissen:
 
 1. Holt den neuesten Default-Branch von Origin
 2. Erstellt einen Git-Worktree mit einem frischen Branch (mit deinem Branch-Präfix, Standard: `ff`)
 3. Verknüpft `.env` und `.env.local` aus dem Hauptrepo (wenn aktiviert)
 4. Führt das Setup-Skript aus (wenn konfiguriert)
-5. Startet den Coding-Agent
+5. Startet den Coding-Agent mit deiner Aufgabe
 
 Die Oberfläche erscheint sofort — die Worktree-Erstellung läuft im Hintergrund.
 
@@ -88,6 +88,7 @@ Der Coding-Agent-Tab führt [Claude Code](https://docs.anthropic.com/en/docs/cla
 
 #### Agent-Einstellungen {#agent-settings}
 
+- **Default effort** — die Stufe, mit der neue Claude-Code-Workstreams beginnen. Hoch, solange du nichts änderst.
 - **Bypass permission prompts** — überspringt Bestätigungsdialoge. Nützlich, wenn du deinem Agenten vertraust (und gerne gefährlich lebst).
 - **Tmux mode** — kapselt Agent-Sitzungen in tmux, damit sie App-Neustarts überleben. Erfordert tmux.
 - **Auto-rename branch** — lässt den Agenten den Branch passend zur Aufgabe umbenennen.
@@ -148,6 +149,7 @@ Factory Floor ist tastaturorientiert. Hier ist alles.
 | Kürzel | Aktion |
 |----------|--------|
 | ⌘N | Neuer Workstream (oder Projekt, wenn keines existiert) |
+| ⌘E | Aufwand wechseln (im Dialog „Neuer Workstream“) |
 | ⌘Shift+N | Neues Projekt |
 | ⌘, | Einstellungen |
 | ⌘/ | Hilfe |

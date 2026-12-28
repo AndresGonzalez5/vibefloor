@@ -171,6 +171,7 @@ struct ContentView: View {
                     workstreamLabel: workstream.label,
                     bypassPermissions: workstream.bypassPermissions,
                     harness: workstream.harness,
+                    effort: workstream.effort,
                     isActive: true,
                     scriptConfig: scriptConfig,
                     initialTabState: initialTabState

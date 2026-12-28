@@ -12,6 +12,13 @@ struct SettingsView: View {
             set: { defaultHarnessRaw = $0.rawValue }
         )
     }
+    @AppStorage(ClaudeEffort.defaultStorageKey) private var defaultEffortRaw: String = ""
+    private var defaultEffort: Binding<ClaudeEffort> {
+        Binding(
+            get: { ClaudeEffort(storedDefault: defaultEffortRaw) },
+            set: { defaultEffortRaw = $0.rawValue }
+        )
+    }
     @AppStorage("factoryfloor.tmuxMode") private var tmuxMode: Bool = false
     @AppStorage("factoryfloor.bypassPermissions") private var bypassPermissions: Bool = false
     @AppStorage("factoryfloor.allowOutsideWorktree") private var allowOutsideWorktree: Bool = false
@@ -182,6 +189,17 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                     HarnessPicker(selection: defaultHarness)
                     Text("Used when creating new workstreams. Each workstream can override this choice.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Default effort")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundStyle(.secondary)
+                    EffortPicker(selection: defaultEffort)
+                    Text("The level new Claude Code workstreams start on. In the New Workstream sheet, ⌘E moves through all of them from here.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -517,6 +535,7 @@ struct ToolStatus {
     var claude: BinaryStatus = .notFound
     var claudeVersion: String?
     var claudeSupportsSessionName: Bool = false
+    var claudeEffortLevels: Set<ClaudeEffort> = []
     var opencode: BinaryStatus = .notFound
     var opencodeVersion: String?
     var gh: BinaryStatus = .notFound
@@ -544,7 +563,9 @@ struct ToolStatus {
         status.claude = findBinary("claude")
         if let path = status.claude.path {
             status.claudeVersion = runForVersion(path, args: ["--version"])
-            status.claudeSupportsSessionName = helpContainsFlag(path, flag: "--name")
+            let help = helpText(path)
+            status.claudeSupportsSessionName = help.contains("--name")
+            status.claudeEffortLevels = ClaudeEffort.supportedLevels(inHelp: help)
         }
 
         status.opencode = findBinary("opencode")
@@ -579,9 +600,8 @@ struct ToolStatus {
         return trimmed.components(separatedBy: .newlines).first?.trimmingCharacters(in: .whitespaces)
     }
 
-    private static func helpContainsFlag(_ path: String, flag: String) -> Bool {
-        guard let output = runCommand(path, args: ["--help"], includeStderr: true) else { return false }
-        return output.contains(flag)
+    private static func helpText(_ path: String) -> String {
+        runCommand(path, args: ["--help"], includeStderr: true) ?? ""
     }
 
     private static func checkGhAuth(_ ghPath: String) -> String? {

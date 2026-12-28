@@ -167,6 +167,13 @@ final class CommandBuilderTests: XCTestCase {
         XCTAssertTrue(result.contains("\\`cmd\\`"), "Backticks must be escaped for Fish")
     }
 
+    /// Neither Fish nor sh drops a backslash before a parenthesis in double
+    /// quotes, so an escaped one would reach sh as a word instead of a group.
+    func testShellQuoteForFishLeavesParenthesesBare() {
+        let result = CommandBuilder.shellQuote("(echo a; echo b)", forShell: "/opt/homebrew/bin/fish")
+        XCTAssertEqual(result, "\"(echo a; echo b)\"")
+    }
+
     func testShellQuoteForFishSimpleStringStaysUnquoted() {
         let result = CommandBuilder.shellQuote("/usr/bin/test", forShell: "/opt/homebrew/bin/fish")
         XCTAssertEqual(result, "/usr/bin/test", "Simple strings need no quoting even for Fish")
