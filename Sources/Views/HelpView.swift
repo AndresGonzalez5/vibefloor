@@ -86,6 +86,7 @@ struct HelpView: View {
                         ShortcutRow(keys: "/", description: "Help")
                         ShortcutRow(keys: "N", description: "New workstream or project")
                         ShortcutRow(keys: "E", description: "Switch effort (New Workstream)")
+                        ShortcutRow(keys: "G", description: "Switch agent (New Workstream)")
                         ShortcutRow(keys: "N", shift: true, description: "New project")
                         ShortcutRow(keys: "C", shift: true, description: "Toggle sidebar")
                     } header: {

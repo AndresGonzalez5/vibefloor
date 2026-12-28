@@ -53,7 +53,7 @@ Rechtsklicke auf ein Projekt in der Seitenleiste für Schnellzugriff: **Im Finde
 
 Ein Workstream ist, wo die Arbeit stattfindet. Jeder bekommt seinen eigenen Git-Worktree, Branch, Terminal, Coding-Agent und Browser-Tab. Sie sind vollständig voneinander isoliert.
 
-**⌘N** erstellt einen neuen Workstream. Wähle das Projekt, sag dem Agenten, was er tun soll, und wähle den Aufwand (**⌘E** geht zur nächsten Stufe, von Niedrig bis Maximal und wieder von vorn). Return erstellt ihn, Shift+Return fügt eine Zeile ein, und Escape behält deinen Entwurf fürs nächste Mal. Ohne Aufgabe öffnet sich einfach der Agent. Hinter den Kulissen:
+**⌘N** erstellt einen neuen Workstream. Wähle das Projekt, sag dem Agenten, was er tun soll, und wähle den Aufwand (**⌘E** geht zur nächsten Stufe, von Niedrig bis Maximal und wieder von vorn). **⌘G** wechselt den Agenten, und der Würfel wählt einen anderen zufälligen Namen. Return erstellt ihn, Shift+Return fügt eine Zeile ein, und Escape behält deinen Entwurf fürs nächste Mal. Ohne Aufgabe öffnet sich einfach der Agent. Die Seitenleiste zeigt den Namen des Workstreams, bis der Agent oder ein Pull Request ihm einen Titel gibt. Hinter den Kulissen:
 
 1. Holt den neuesten Default-Branch von Origin
 2. Erstellt einen Git-Worktree mit einem frischen Branch (mit deinem Branch-Präfix, Standard: `ff`)
@@ -150,6 +150,7 @@ Factory Floor ist tastaturorientiert. Hier ist alles.
 |----------|--------|
 | ⌘N | Neuer Workstream (oder Projekt, wenn keines existiert) |
 | ⌘E | Aufwand wechseln (im Dialog „Neuer Workstream“) |
+| ⌘G | Agent wechseln (im Dialog „Neuer Workstream“) |
 | ⌘Shift+N | Neues Projekt |
 | ⌘, | Einstellungen |
 | ⌘/ | Hilfe |

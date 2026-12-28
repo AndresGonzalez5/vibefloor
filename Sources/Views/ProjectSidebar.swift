@@ -92,6 +92,9 @@ struct ProjectSidebar: View {
     @State private var lastWorkstreamBySpace: [UUID: UUID] = [:]
     @State private var showNotGitRepoError = false
     @State private var newWorkstream = NewWorkstreamSheetState()
+    @StateObject private var newWorkstreamFlight = LiveRowFlight()
+    /// Workstreams made this launch whose agent hasn't started yet.
+    @State private var freshWorkstreamIDs: Set<UUID> = []
     @AppStorage("factoryfloor.defaultHarness") private var defaultHarnessRaw: String = CodingHarness.claudeCode.rawValue
     @AppStorage(ClaudeEffort.defaultStorageKey) private var defaultEffortRaw: String = ""
 
@@ -272,6 +275,7 @@ struct ProjectSidebar: View {
                                 agentState: agentStateTracker.state(for: workstream.id),
                                 hasLiveSession: agentStateTracker.hasLiveSession(for: workstream.id),
                                 portraitName: workstream.harness.portraitName,
+                                newHarness: freshWorkstreamIDs.contains(workstream.id) ? workstream.harness : nil,
                                 mainActivity: mainRun?.activity,
                                 // Passed regardless of whether the main run
                                 // is still rostered: the tracker keeps the
@@ -304,6 +308,12 @@ struct ProjectSidebar: View {
                                     selectAndFocusAgent(workstreamID: workstream.id)
                                 }
                                 .padding(.leading, 6)
+                            }
+                        }
+                        .opacity(newWorkstreamFlight.hiddenRowID == workstream.id ? 0 : 1)
+                        .background {
+                            if newWorkstreamFlight.landingID == workstream.id {
+                                ScreenProbeView(probe: newWorkstreamFlight.rowProbe)
                             }
                         }
                         .tag(SidebarSelection.workstream(workstream.id))
@@ -460,14 +470,21 @@ struct ProjectSidebar: View {
                     onCancel: { showingNewProjectName = false }
                 )
             }
-            .sheet(isPresented: $newWorkstream.isPresented, onDismiss: { newWorkstream.didDismiss() }) {
+            .sheet(isPresented: $newWorkstream.isPresented, onDismiss: {
+                newWorkstreamFlight.restoreSheet()
+                newWorkstream.didDismiss()
+            }) {
                 NewWorkstreamSheet(
                     draft: $newWorkstream.draft,
                     projects: newWorkstreamMenuProjects,
                     error: newWorkstream.error,
+                    flight: newWorkstreamFlight,
                     onCreate: { createWorkstream() },
                     onCancel: { newWorkstream.cancel() }
                 )
+            }
+            .onChange(of: newWorkstream.isPresented) { _, isPresented in
+                if isPresented { newWorkstreamFlight.restoreSheet() }
             }
             .onReceive(NotificationCenter.default.publisher(for: .addProject)) { _ in
                 showingAddProjectChoice = true
@@ -525,6 +542,9 @@ struct ProjectSidebar: View {
             cachedSortedWorkstreamIDs[projects[pi].id] = projects[pi].workstreams
                 .sorted { $0.lastAccessedAt > $1.lastAccessedAt }
                 .map(\.id)
+        }
+        .onReceive(agentStateTracker.$liveSessionIDs) { started in
+            if !freshWorkstreamIDs.isDisjoint(with: started) { freshWorkstreamIDs.subtract(started) }
         }
         .onAppear {
             recomputeSortedIDs()
@@ -656,7 +676,9 @@ struct ProjectSidebar: View {
         }
 
         let bypass = draft.bypassPermissions ?? defaultBypass
-        let name = typedName.isEmpty ? NameGenerator.generate(avoiding: existingNames) : typedName
+        var shownDraft = draft
+        shownDraft.suggestName(avoiding: existingNames)
+        let name = typedName.isEmpty ? shownDraft.suggestedName : typedName
         logger.warning("[FF] createWorkstream: \(typedName.isEmpty ? "generated" : "user") name=\(name, privacy: .public)")
 
         let startsClaude = draft.harness == .claudeCode
@@ -678,6 +700,15 @@ struct ProjectSidebar: View {
             }
         }
 
+        freshWorkstreamIDs.insert(workstream.id)
+        // A project in another space has no row here to fly to.
+        if project.spaceID?.uuidString == currentSpaceID {
+            newWorkstreamFlight.launch(LiveRowFlight.Passenger(
+                workstreamID: workstream.id,
+                harness: draft.harness,
+                name: name
+            ))
+        }
         newWorkstream.submit()
         expandedProjects.insert(projectID)
         NotificationCenter.default.post(
@@ -716,7 +747,12 @@ struct ProjectSidebar: View {
                         userInfo: ["projectID": projectID, "workstreamID": workstreamID]
                     )
                     FirstPromptStore.remove(for: workstreamID)
-                    newWorkstream.fail(draft, error: NSLocalizedString(
+                    newWorkstreamFlight.cancel(workstreamID: workstreamID)
+                    freshWorkstreamIDs.remove(workstreamID)
+                    // Its branch may be what failed, so a random name isn't tried twice.
+                    var returned = draft
+                    returned.suggestedName = ""
+                    newWorkstream.fail(returned, error: NSLocalizedString(
                         "Could not create the git worktree. The branch may already exist, or there may be an ongoing merge or rebase.",
                         comment: "Error in the new-workstream sheet when git could not create the worktree"
                     ))
@@ -1128,6 +1164,8 @@ private struct WorkstreamRow: View {
     var agentState: WorkstreamAgentStateTracker.AgentRunState = .idle
     var hasLiveSession: Bool = false
     var portraitName: String = "Claude"
+    /// Set until the agent of a just-created workstream starts.
+    var newHarness: CodingHarness?
     var mainActivity: String?
     var mainContextUsage: WorkstreamAgentStateTracker.ContextUsage?
     /// When this workstream's main run was first seen this launch; drives
@@ -1241,7 +1279,8 @@ private struct WorkstreamRow: View {
                 state: agentState,
                 isPathValid: isPathValid,
                 hasLiveSession: hasLiveSession,
-                portraitName: portraitName
+                portraitName: portraitName,
+                newHarness: newHarness
             )
 
             VStack(alignment: .leading, spacing: 3) {

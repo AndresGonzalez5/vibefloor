@@ -16,6 +16,13 @@ enum CodingHarness: String, Codable, CaseIterable, Sendable {
         }
     }
 
+    /// The one after this, and from the last back to the first.
+    var next: CodingHarness {
+        let all = Self.allCases
+        let position = all.firstIndex(of: self) ?? 0
+        return all[(position + 1) % all.count]
+    }
+
     var cliName: String {
         switch self {
         case .claudeCode:

@@ -77,7 +77,7 @@
 "New Workstream" = "New Workstream";
 "Project" = "Project";
 "Workstream name" = "Workstream name";
-"Leave blank for a random name. This becomes the branch and worktree name." = "Leave blank for a random name. This becomes the branch and worktree name.";
+"Leave blank to use the name shown. It becomes the branch and worktree name." = "Leave blank to use the name shown. It becomes the branch and worktree name.";
 "What should the agent do?" = "What should the agent do?";
 "Paste a Slack or Linear link, or describe the task" = "Paste a Slack or Linear link, or describe the task";
 "Effort" = "Effort";
@@ -87,7 +87,11 @@
 "Extra high" = "Extra high";
 "Max" = "Max";
 "Switch effort" = "Switch effort";
-"Name (optional)" = "Name (optional)";
+"Another random name" = "Another random name";
+"Ready" = "Ready";
+"Switch agent" = "Switch agent";
+"OpenCode takes no first prompt or effort here. It opens ready for you to type." = "OpenCode takes no first prompt or effort here. It opens ready for you to type.";
+"OpenCode won't get the task you typed. It stays here for your next new workstream." = "OpenCode won't get the task you typed. It stays here for your next new workstream.";
 "That name isn't valid for a git branch." = "That name isn't valid for a git branch.";
 "A workstream with this name already exists." = "A workstream with this name already exists.";
 
@@ -215,6 +219,7 @@
 "Help" = "Help";
 "New workstream or project" = "New workstream or project";
 "Switch effort (New Workstream)" = "Switch effort (New Workstream)";
+"Switch agent (New Workstream)" = "Switch agent (New Workstream)";
 "New project" = "New project";
 "Workstream" = "Workstream";
 "When a workstream is active" = "When a workstream is active";

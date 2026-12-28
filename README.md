@@ -117,6 +117,7 @@ Every workstream terminal has access to:
 |---|---|
 | `Cmd+N` | New workstream or project |
 | `Cmd+E` | Switch effort (in the New Workstream sheet) |
+| `Cmd+G` | Switch agent (in the New Workstream sheet) |
 | `Cmd+Shift+N` | New project |
 | `Cmd+,` | Settings |
 | `Cmd+/` | Help |

@@ -77,7 +77,7 @@
 "New Workstream" = "Nytt arbetsflöde";
 "Project" = "Projekt";
 "Workstream name" = "Namn på arbetsflöde";
-"Leave blank for a random name. This becomes the branch and worktree name." = "Lämna tomt för att få ett slumpmässigt namn. Namnet blir grenen och arbetsträdets namn.";
+"Leave blank to use the name shown. It becomes the branch and worktree name." = "Lämna tomt för att använda namnet som visas. Det blir grenens och arbetsträdets namn.";
 "What should the agent do?" = "Vad ska agenten göra?";
 "Paste a Slack or Linear link, or describe the task" = "Klistra in en Slack- eller Linear-länk, eller beskriv uppgiften";
 "Effort" = "Insats";
@@ -87,7 +87,11 @@
 "Extra high" = "Extra hög";
 "Max" = "Max";
 "Switch effort" = "Byt insats";
-"Name (optional)" = "Namn (valfritt)";
+"Another random name" = "Ett annat slumpnamn";
+"Ready" = "Redo";
+"Switch agent" = "Byt agent";
+"OpenCode takes no first prompt or effort here. It opens ready for you to type." = "OpenCode tar inte emot någon första prompt eller insats här. Det öppnas redo för dig att skriva.";
+"OpenCode won't get the task you typed. It stays here for your next new workstream." = "OpenCode får inte uppgiften du skrev. Den ligger kvar här till ditt nästa nya arbetsflöde.";
 "That name isn't valid for a git branch." = "Namnet är inte giltigt som git-gren.";
 "A workstream with this name already exists." = "Ett arbetsflöde med detta namn finns redan.";
 
@@ -215,6 +219,7 @@
 "Help" = "Hjälp";
 "New workstream or project" = "Nytt arbetsflöde eller projekt";
 "Switch effort (New Workstream)" = "Byt insats (Nytt arbetsflöde)";
+"Switch agent (New Workstream)" = "Byt agent (Nytt arbetsflöde)";
 "New project" = "Nytt projekt";
 "Workstream" = "Arbetsflöde";
 "When a workstream is active" = "När ett arbetsflöde är aktivt";

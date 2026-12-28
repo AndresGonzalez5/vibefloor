@@ -17,6 +17,9 @@ struct MainAgentPortrait: View {
     let hasLiveSession: Bool
     /// Agent type resolving the sprite ("Claude", "OpenCode", …).
     let portraitName: String
+    /// Set for a workstream made this launch: until its agent starts, the
+    /// portrait looks as it did in the new-workstream sheet, not dormant.
+    var newHarness: CodingHarness?
     var size: CGFloat = 38
 
     /// Ring/status-dot color for a state, mirroring the tiers below.
@@ -79,6 +82,10 @@ struct MainAgentPortrait: View {
                 .saturation(0.3)
                 .opacity(0.8)
                 .accessibilityLabel(Text("Agent is idle"))
+
+        case .idle where newHarness != nil:
+            LiveRowPortrait(harness: newHarness ?? .claudeCode, size: size)
+                .accessibilityLabel(Text("Ready"))
 
         case .idle:
             portrait

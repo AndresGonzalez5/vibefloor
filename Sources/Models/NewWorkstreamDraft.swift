@@ -8,6 +8,9 @@ struct NewWorkstreamDraft: Equatable {
     var prompt = ""
     var effort: ClaudeEffort = .high
     var name = ""
+    /// The random name the sheet shows, used when `name` is left blank. Empty
+    /// until the sheet picks one.
+    var suggestedName = ""
     var harness: CodingHarness = .claudeCode
     /// Nil follows the default in Settings.
     var bypassPermissions: Bool?
@@ -15,6 +18,24 @@ struct NewWorkstreamDraft: Equatable {
     /// Whether there is anything typed worth keeping.
     var hasText: Bool {
         !(prompt + name).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// OpenCode takes neither a first prompt nor an effort level here.
+    var takesPrompt: Bool {
+        harness == .claudeCode
+    }
+
+    /// A draft with just the task typed before switching to an agent that won't
+    /// get it, back on the one that will. Nil when nothing would be lost.
+    var unsentTask: NewWorkstreamDraft? {
+        guard !takesPrompt, !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return NewWorkstreamDraft(projectID: projectID, prompt: prompt, effort: effort)
+    }
+
+    /// Picks a random name unless the one it has is still free.
+    mutating func suggestName(avoiding taken: Set<String>) {
+        guard suggestedName.isEmpty || taken.contains(suggestedName) else { return }
+        suggestedName = NameGenerator.generate(avoiding: taken)
     }
 }
 
@@ -82,13 +103,20 @@ struct NewWorkstreamSheetState {
         isPresented = false
     }
 
-    /// Closes the sheet because the workstream is being created.
+    /// Closes the sheet because the workstream is being created. A task its
+    /// agent won't get waits for the next time.
     mutating func submit() {
+        guard isPresented else { return }
+        if let unsentTask = draft.unsentTask { kept.append(unsentTask) }
         isPresented = false
     }
 
     /// Brings a draft back with the reason it failed, once the sheet is free.
     mutating func fail(_ draft: NewWorkstreamDraft, error: String) {
+        // The returned draft has the task that `submit` set aside.
+        if let unsentTask = draft.unsentTask, let index = kept.lastIndex(of: unsentTask) {
+            kept.remove(at: index)
+        }
         failed.append((draft, error))
         if !isOnScreen { presentNextFailure() }
     }
