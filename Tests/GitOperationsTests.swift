@@ -263,6 +263,42 @@ final class GitOperationsTests: XCTestCase {
         XCTAssertEqual(GitOperations.currentBranch(at: worktreeDir.path), "ff/my-feature")
     }
 
+    // MARK: - removeWorktree
+
+    func testRemoveWorktreeDeletesDirtyWorktree() throws {
+        let repoDir = try makeRepoWithFiles()
+        let worktreeDir = tempDir.appendingPathComponent("worktrees/dirty")
+        XCTAssertTrue(git(["worktree", "add", "-b", "dirty", worktreeDir.path], in: repoDir))
+        try "x".write(to: worktreeDir.appendingPathComponent("new.txt"), atomically: true, encoding: .utf8)
+
+        GitOperations.removeWorktree(projectPath: repoDir.path, worktreePath: worktreeDir.path)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: worktreeDir.path))
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: worktreeDir.deletingLastPathComponent().path),
+            "The empty parent directory should go too"
+        )
+    }
+
+    func testRemoveWorktreeKeepsMainRepository() throws {
+        let repoDir = try makeRepoWithFiles()
+
+        GitOperations.removeWorktree(projectPath: repoDir.path, worktreePath: repoDir.path)
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: repoDir.appendingPathComponent(".git").path))
+    }
+
+    func testRemoveWorktreeKeepsLockedWorktree() throws {
+        let repoDir = try makeRepoWithFiles()
+        let worktreeDir = tempDir.appendingPathComponent("locked")
+        XCTAssertTrue(git(["worktree", "add", "-b", "locked", worktreeDir.path], in: repoDir))
+        XCTAssertTrue(git(["worktree", "lock", worktreeDir.path], in: repoDir))
+
+        GitOperations.removeWorktree(projectPath: repoDir.path, worktreePath: worktreeDir.path)
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: worktreeDir.path))
+    }
+
     // MARK: - deleteLocalBranch
 
     func testDeleteLocalBranchRemovesBranch() throws {
