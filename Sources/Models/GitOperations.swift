@@ -741,18 +741,29 @@ enum GitOperations {
         }
     }
 
-    /// Remove a git worktree.
-    static func removeWorktree(projectPath: String, worktreePath: String) {
+    /// Remove a git worktree, discarding uncommitted changes. Returns false and
+    /// leaves the directory alone when git refuses: it is the main repository,
+    /// it is locked, or it isn't a worktree of this project.
+    @discardableResult
+    static func removeWorktree(projectPath: String, worktreePath: String) -> Bool {
         let worktreeDir = URL(fileURLWithPath: worktreePath)
+        let gitDir = run(args: ["rev-parse", "--absolute-git-dir"], in: worktreePath)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
 
-        _ = run(args: ["worktree", "remove", "--force", worktreePath], in: projectPath)
+        if run(args: ["worktree", "remove", "--force", worktreePath], in: projectPath) == nil {
+            // Git also fails when something is still writing to the worktree, but
+            // by then it has dropped the worktree's git directory. It keeps that
+            // directory when it refuses, and then the files aren't ours to delete.
+            guard let gitDir, !FileManager.default.fileExists(atPath: gitDir) else { return false }
+        }
 
-        // Clean up empty directories
+        // Clean up what git left behind
         try? FileManager.default.removeItem(at: worktreeDir)
         let parentDir = worktreeDir.deletingLastPathComponent()
         if let contents = try? FileManager.default.contentsOfDirectory(atPath: parentDir.path), contents.isEmpty {
             try? FileManager.default.removeItem(at: parentDir)
         }
+        return true
     }
 
     /// Check if a worktree has uncommitted changes (staged, unstaged, or untracked files).
@@ -800,17 +811,6 @@ enum GitOperations {
         }
 
         return WorktreeDetail(changes: changes, unmergedCommits: commits)
-    }
-
-    /// Force-remove a git worktree by path, discarding uncommitted changes.
-    static func forceRemoveWorktreeByPath(worktreePath: String, projectPath: String) {
-        _ = run(args: ["worktree", "remove", "--force", worktreePath], in: projectPath)
-
-        let fm = FileManager.default
-        if fm.fileExists(atPath: worktreePath) {
-            try? fm.removeItem(atPath: worktreePath)
-            _ = run(args: ["worktree", "prune"], in: projectPath)
-        }
     }
 
     /// Discard all uncommitted changes: reset staged, checkout unstaged, clean untracked.

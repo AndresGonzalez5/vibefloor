@@ -159,7 +159,7 @@ struct WorktreeDetailSheet: View {
         let path = worktree.path
         let projectDir = projectDirectory
         Task.detached {
-            GitOperations.forceRemoveWorktreeByPath(worktreePath: path, projectPath: projectDir)
+            GitOperations.removeWorktree(projectPath: projectDir, worktreePath: path)
             await MainActor.run {
                 onForceRemove()
                 dismiss()

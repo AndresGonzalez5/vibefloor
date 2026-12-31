@@ -90,8 +90,13 @@ enum WorkstreamArchiver {
         tmuxPath: String?
     ) {
         if let ws = project.workstreams.first(where: { $0.id == workstreamID }) {
+            // Until its worktree exists, the workstream has nothing on disk to
+            // purge. Never fall back to the project directory here.
+            guard let worktreePath = ws.worktreePath else {
+                remove(workstreamID, in: &project, surfaceCache: surfaceCache, tmuxPath: tmuxPath)
+                return
+            }
             let projectDir = project.directory
-            let worktreePath = ws.worktreePath ?? projectDir
             let standardizedPath = URL(fileURLWithPath: worktreePath).standardizedFileURL.path
             let wsName = ws.name
             let projName = project.name
@@ -107,8 +112,8 @@ enum WorkstreamArchiver {
                     }
                 }
                 ScriptConfig.runTeardown(in: worktreePath, projectDirectory: projectDir)
-                GitOperations.removeWorktree(projectPath: projectDir, worktreePath: worktreePath)
-                if let branchName {
+                let removed = GitOperations.removeWorktree(projectPath: projectDir, worktreePath: worktreePath)
+                if removed, let branchName {
                     GitOperations.deleteLocalBranch(at: projectDir, branchName: branchName)
                 }
                 GitOperations.fetchDefaultBranch(at: projectDir)
@@ -165,8 +170,8 @@ enum WorkstreamArchiver {
                     NotificationCenter.default.post(name: archivingDidComplete, object: nil)
                 }
             }
-            GitOperations.removeWorktree(projectPath: projectDirectory, worktreePath: worktreePath)
-            if let branchName {
+            let removed = GitOperations.removeWorktree(projectPath: projectDirectory, worktreePath: worktreePath)
+            if removed, let branchName {
                 GitOperations.deleteLocalBranch(at: projectDirectory, branchName: branchName)
             }
             GitOperations.fetchDefaultBranch(at: projectDirectory)
